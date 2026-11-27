@@ -1,4 +1,5 @@
-# Fedora 45 GNOME (Silverblue) bootc image with personal tooling.
+# Fedora GNOME (Silverblue) bootc image with personal tooling. CI sets
+# BASE_IMAGE per release (see .github/workflows/build.yml).
 # Swap to quay.io/fedora/fedora-bootc:45 for a headless/server base.
 ARG BASE_IMAGE=quay.io/fedora/fedora-silverblue:45
 FROM ${BASE_IMAGE}
@@ -80,10 +81,23 @@ RUN set -eux; \
 # RPM Fusion for full codec support: swap Fedora's patent-limited ffmpeg-free
 # and Intel VA-API driver for RPM Fusion's full versions, and add VLC's extra
 # codec plugins. libva-utils provides `vainfo` to check hardware decoding.
+# RPM Fusion has no release package for rawhide, so there the repos are
+# defined directly.
 RUN set -eux; \
-    dnf install -y \
-        "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
-        "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"; \
+    if [ "$(. /etc/os-release && echo "${REDHAT_SUPPORT_PRODUCT_VERSION:-}")" = rawhide ]; then \
+        for r in free nonfree; do \
+            printf '%s\n' "[rpmfusion-$r-rawhide]" \
+                "name=RPM Fusion for Fedora Rawhide - $r" \
+                "baseurl=https://download1.rpmfusion.org/$r/fedora/development/rawhide/Everything/\$basearch/os/" \
+                "gpgcheck=1" \
+                "gpgkey=https://download1.rpmfusion.org/$r/fedora/RPM-GPG-KEY-rpmfusion-$r-fedora-2020" \
+                > "/etc/yum.repos.d/rpmfusion-$r-rawhide.repo"; \
+        done; \
+    else \
+        dnf install -y \
+            "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
+            "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"; \
+    fi; \
     dnf swap -y ffmpeg-free ffmpeg --allowerasing; \
     dnf swap -y libva-intel-media-driver intel-media-driver --allowerasing; \
     dnf install -y vlc-plugins-freeworld libva-utils; \

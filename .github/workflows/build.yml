@@ -1,4 +1,4 @@
-name: Build Fedora 45 bootc image
+name: Build Fedora bootc images
 
 on:
   schedule:
@@ -12,122 +12,60 @@ on:
       - scripts/**
       - extensions.txt
       - .github/workflows/build.yml
+      - .github/workflows/build-image.yml
   pull_request:
+  # Builds just the one release given, e.g. 46 or rawhide
   workflow_dispatch:
+    inputs:
+      version:
+        description: Fedora release number (e.g. 46), or rawhide
+        required: true
+        default: "45"
 
 env:
-  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/fedora-bootc
-  FEDORA_VERSION: "45"
-  BASE_IMAGE: quay.io/fedora/fedora-silverblue:45
+  # Releases built daily, on push and for pull requests, each tagged :<version>
+  # and :<version>-YYYYMMDD. To start testing a new release, add it here;
+  # machines tracking :45 stay on 45.
+  VERSIONS: '["45"]'
+  # The release that :latest follows
+  LATEST: "45"
 
 jobs:
-  # Pin the base image by digest so every job in the run uses the same one,
-  # even if Fedora publishes a new image mid-run
-  base-image:
+  versions:
     runs-on: ubuntu-24.04
     outputs:
-      ref: ${{ steps.resolve.outputs.ref }}
+      list: ${{ steps.pick.outputs.list }}
+      latest: ${{ steps.pick.outputs.latest }}
     steps:
-      - name: Resolve base image digest
-        id: resolve
-        run: |
-          digest="$(skopeo inspect --format '{{.Digest}}' "docker://$BASE_IMAGE")"
-          echo "ref=${BASE_IMAGE%:*}@$digest" >> "$GITHUB_OUTPUT"
-
-  patched-packages:
-    needs: base-image
-    runs-on: ubuntu-24.04
-    timeout-minutes: 360 # the GitHub-hosted maximum; kernel builds are slow
-    outputs:
-      srpms: ${{ steps.copr.outputs.srpms }}
-    steps:
-      - uses: actions/checkout@v7
-
-      # Runs inside the base image so it sees the exact package versions it
-      # ships. Fails (and stops the image build) if a COPR build fails.
-      - name: Build patched packages in COPR
-        id: copr
+      - name: Pick releases to build
+        id: pick
         env:
-          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
-          BASE: ${{ needs.base-image.outputs.ref }}
+          INPUT: ${{ inputs.version }}
         run: |
-          args=()
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            args+=(-n)
+          if [ -n "$INPUT" ]; then
+            if ! [[ "$INPUT" =~ ^([0-9]+|rawhide)$ ]]; then
+              echo "::error::version must be a release number or rawhide, not '$INPUT'"
+              exit 1
+            fi
+            list="[\"$INPUT\"]"
+          else
+            list="$VERSIONS"
           fi
-          podman run --rm -v "$PWD:/src:z" -v "$RUNNER_TEMP:/out:z" \
-            -e COPR_CONFIG -e SRPM_LIST=/out/srpms \
-            "$BASE" /src/scripts/build-patched.sh "${args[@]}"
-          echo "srpms=$(paste -sd ' ' "$RUNNER_TEMP/srpms")" >> "$GITHUB_OUTPUT"
-
-  extensions:
-    needs: base-image
-    runs-on: ubuntu-24.04
-    outputs:
-      srpms: ${{ steps.copr.outputs.srpms }}
-    steps:
-      - uses: actions/checkout@v7
-
-      # Packages the latest vN tag of each extension in extensions.txt. Runs
-      # inside the base image for its gnome-extensions tool.
-      - name: Build GNOME Shell extensions in COPR
-        id: copr
-        env:
-          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
-          BASE: ${{ needs.base-image.outputs.ref }}
-        run: |
-          args=()
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            args+=(-n)
-          fi
-          podman run --rm -v "$PWD:/src:z" -v "$RUNNER_TEMP:/out:z" \
-            -e COPR_CONFIG -e SRPM_LIST=/out/srpms \
-            "$BASE" /src/scripts/build-extensions.sh "${args[@]}"
-          echo "srpms=$(paste -sd ' ' "$RUNNER_TEMP/srpms")" >> "$GITHUB_OUTPUT"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: [base-image, patched-packages, extensions]
-    runs-on: ubuntu-24.04
+    needs: versions
+    name: Fedora ${{ matrix.version }}
+    strategy:
+      fail-fast: false # a failing new release shouldn't stop the current one
+      matrix:
+        version: ${{ fromJSON(needs.versions.outputs.list) }}
     permissions:
       contents: read
       packages: write
-    steps:
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force
-          df -h /
-
-      - uses: actions/checkout@v7
-
-      - name: Compute tags
-        id: meta
-        run: |
-          IMAGE="${IMAGE_NAME,,}"
-          DATE=$(date -u +%Y%m%d)
-          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
-          echo "tags=${IMAGE}:latest ${IMAGE}:${FEDORA_VERSION} ${IMAGE}:${FEDORA_VERSION}-${DATE}" >> "$GITHUB_OUTPUT"
-
-      # Use the same base image and the exact COPR builds the jobs above
-      # made sure exist
-      - name: Build image
-        env:
-          BASE: ${{ needs.base-image.outputs.ref }}
-          COPR_SRPMS: ${{ needs.patched-packages.outputs.srpms }} ${{ needs.extensions.outputs.srpms }}
-        run: |
-          tag_args=()
-          for t in ${{ steps.meta.outputs.tags }}; do tag_args+=(--tag "$t"); done
-          podman build \
-            --build-arg BASE_IMAGE="$BASE" \
-            --build-arg COPR_SRPMS="$COPR_SRPMS" \
-            --label org.opencontainers.image.base.name="$BASE_IMAGE" \
-            --label org.opencontainers.image.base.digest="${BASE#*@}" \
-            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
-            --label containers.bootc=1 \
-            "${tag_args[@]}" -f Containerfile .
-
-      - name: Push to GHCR
-        if: github.event_name != 'pull_request'
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
-          for t in ${{ steps.meta.outputs.tags }}; do podman push "$t"; done
+    uses: ./.github/workflows/build-image.yml
+    with:
+      version: ${{ matrix.version }}
+      latest: ${{ matrix.version == needs.versions.outputs.latest }}
+    secrets: inherit

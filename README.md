@@ -1,6 +1,6 @@
 # fedora-bootc
 
-A personal Fedora 45 (GNOME / Silverblue) bootc image, rebuilt daily by GitHub Actions
+A personal Fedora (GNOME / Silverblue) bootc image, currently Fedora 45, rebuilt daily by GitHub Actions
 and pushed to `ghcr.io/<owner>/fedora-bootc`.
 
 Includes: git, gcc/g++, make, cmake, autotools, gdb, Google Chrome, gtk-v4l,
@@ -16,7 +16,8 @@ Anthropic's dnf repo), [opencode](https://opencode.ai/) (latest CLI build, in `/
 release's RPM; to use it, run `neiro import <Windows partition or driver>`, then
 `systemctl --user enable --now neiro.service`). `sshd` is enabled, and fingerprint authentication is on (enroll in Settings → Users).
 
-Tags: `latest`, `45`, `45-YYYYMMDD`.
+Tags: `45`, `45-YYYYMMDD`, and `latest` (which follows the release set as `LATEST` in
+`.github/workflows/build.yml`, currently 45). See [Fedora releases](#fedora-releases).
 
 ## Prerequisite: make the image pullable
 
@@ -36,7 +37,7 @@ as usual.
 3. Switch to this image and reboot:
 
    ```sh
-   sudo bootc switch ghcr.io/<owner>/fedora-bootc:latest
+   sudo bootc switch ghcr.io/<owner>/fedora-bootc:45
    sudo systemctl reboot
    ```
 
@@ -65,14 +66,14 @@ Build the ISO:
 
 ```sh
 mkdir -p output
-sudo podman pull ghcr.io/<owner>/fedora-bootc:latest
+sudo podman pull ghcr.io/<owner>/fedora-bootc:45
 sudo podman run --rm -it --privileged --pull=newer \
   --security-opt label=type:unconfined_t \
   -v ./config.toml:/config.toml:ro -v ./output:/output \
   -v /var/lib/containers/storage:/var/lib/containers/storage \
   quay.io/centos-bootc/bootc-image-builder:latest \
   --type anaconda-iso --rootfs btrfs \
-  ghcr.io/<owner>/fedora-bootc:latest
+  ghcr.io/<owner>/fedora-bootc:45
 ```
 
 Write `output/bootiso/install.iso` to a USB stick with Fedora Media Writer
@@ -84,6 +85,32 @@ sudo dd if=output/bootiso/install.iso of=/dev/sdX bs=4M status=progress oflag=di
 
 Use `--type qcow2` or `--type raw` instead of `anaconda-iso` for a VM disk image.
 
+## Fedora releases
+
+Each Fedora release gets its own tag, so machines stay on a release until you move them.
+`.github/workflows/build.yml` lists the releases that are built daily (`VERSIONS`) and
+the one `latest` follows (`LATEST`).
+
+- **Track a release:** `sudo bootc switch ghcr.io/<owner>/fedora-bootc:45`. A machine on
+  `:latest` that's already running the 45 image switches without downloading anything.
+- **Test the next release:** add it to `VERSIONS`, e.g. `'["45", "46"]'`. Both are then
+  built daily as `:45` and `:46`; machines on `:45` don't move. Switch a test machine with
+  `sudo bootc switch ghcr.io/<owner>/fedora-bootc:46`.
+- **Move everything over:** `bootc switch` each machine to `:46`, set `LATEST` to 46, and
+  drop 45 from `VERSIONS` once nothing uses it.
+- **Rawhide, or a one-off build:** Actions → Build Fedora bootc images → Run workflow,
+  and enter `rawhide` (tagged `:rawhide` and `:rawhide-YYYYMMDD`) or a release number.
+  Rawhide is never built automatically.
+
+Each release needs its chroot (e.g. `fedora-46-x86_64`, or `fedora-rawhide-x86_64`)
+enabled in the
+[COPR's settings](https://copr.fedorainfracloud.org/coprs/andrewdelosreyes/gnome-patched/edit/),
+or the patched-package and extension builds fail. Before a release branches from rawhide,
+its tag on quay.io is rawhide itself (as of writing, `fedora-silverblue:46` is rawhide),
+so the image is built against the COPR's rawhide chroot until branching. Third-party
+repos (Chrome, VS Code, Terra, RPM Fusion, NetBird) may lag behind a new release or not
+cover rawhide.
+
 ## Updates
 
 Updates are manual. The image is rebuilt daily, but installed machines don't fetch or
@@ -91,7 +118,7 @@ apply it on their own (`bootc-fetch-apply-updates.timer` is disabled in the
 Silverblue base). To update:
 
 ```sh
-sudo bootc upgrade        # download the latest image; applied on next boot
+sudo bootc upgrade        # download the newest build of your tag; applied on next boot
 sudo systemctl reboot
 ```
 

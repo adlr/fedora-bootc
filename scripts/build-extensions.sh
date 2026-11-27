@@ -27,7 +27,13 @@ if [ "${1:-}" = "-n" ]; then
   DRY_RUN=yes
 fi
 
-FEDORA="$(rpm -E %fedora)"
+# Rawhide reports the number it will become (rpm -E %fedora), but its COPR
+# chroot is fedora-rawhide-<arch>
+if [ "$(. /etc/os-release && echo "${REDHAT_SUPPORT_PRODUCT_VERSION:-}")" = rawhide ]; then
+  FEDORA=rawhide
+else
+  FEDORA="$(rpm -E %fedora)"
+fi
 CHROOT="fedora-$FEDORA-$(uname -m)"
 COPR_URL="https://download.copr.fedorainfracloud.org/results/$COPR_PROJECT/$CHROOT/"
 

@@ -29,7 +29,13 @@ if [ "${1:-}" = "-n" ]; then
   DRY_RUN=yes
 fi
 
-FEDORA="$(rpm -E %fedora)"
+# Rawhide reports the number it will become (rpm -E %fedora), but its COPR
+# chroot is fedora-rawhide-<arch>
+if [ "$(. /etc/os-release && echo "${REDHAT_SUPPORT_PRODUCT_VERSION:-}")" = rawhide ]; then
+  FEDORA=rawhide
+else
+  FEDORA="$(rpm -E %fedora)"
+fi
 CHROOT="fedora-$FEDORA-$(uname -m)"
 COPR_URL="https://download.copr.fedorainfracloud.org/results/$COPR_PROJECT/$CHROOT/"
 
@@ -45,7 +51,11 @@ image_nvr() {
 # Newest source package NVR in the Fedora repos, for packages the base image
 # doesn't ship but the Containerfile installs
 repo_nvr() {
-  dnf -q repoquery --refresh --repo=fedora-source --repo=updates-source \
+  local repos=(--repo=fedora-source --repo=updates-source)
+  if [ "$FEDORA" = rawhide ]; then
+    repos=(--repo=rawhide-source)
+  fi
+  dnf -q repoquery --refresh "${repos[@]}" \
     --arch=src --latest-limit=1 --qf '%{name}-%{version}-%{release}\n' "$1"
 }
 
