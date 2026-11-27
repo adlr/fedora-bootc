@@ -167,6 +167,10 @@ has that version (e.g. `gnome-shell-extension-stablestruts-1`), clones the tag, 
 its build command, and submits a noarch SRPM whose source is the resulting zip. The
 package version is `N`.
 
+The LG UltraFine Brightness extension needs hidraw access to the display. The
+Containerfile copies its udev rule from the installed extension to
+`/usr/lib/udev/rules.d/`, so the extension works without asking for root.
+
 To add an extension, add a line to `extensions.txt`: package name, license, repository,
 the zip's path in the repository, and the build command. To rebuild an existing version
 (e.g. after changing the spec the script generates), delete that build in COPR.

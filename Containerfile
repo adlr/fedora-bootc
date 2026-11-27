@@ -136,6 +136,13 @@ RUN set -eux; \
     dnf clean all; \
     rm -rf /var/cache/* /var/log/* /var/lib/dnf
 
+# Let the user at the seat set LG UltraFine brightness over hidraw. The rule
+# ships inside the extension; installing it here means its settings page
+# doesn't need to ask for root.
+RUN install -m 0644 \
+    /usr/share/gnome-shell/extensions/lgultrafinebrightness@adlr.info/70-lg-ultrafine-brightness.rules \
+    /usr/lib/udev/rules.d/70-lg-ultrafine-brightness.rules
+
 # System-wide dconf defaults (users can still override them)
 COPY files/dconf/ /etc/dconf/db/local.d/
 RUN dconf update
