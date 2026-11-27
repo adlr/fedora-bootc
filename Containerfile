@@ -163,6 +163,13 @@ RUN systemctl enable touchpad-wake-lid.service
 # Enable SSH and NetBird by default
 RUN systemctl enable sshd.service netbird.service
 
+# Unlock LUKS volumes with the TPM2 when a key is enrolled
+# (systemd-cryptenroll --tpm2-device=auto). bootc applies kargs.d on install
+# and when upgrading to an image that adds or changes them.
+RUN mkdir -p /usr/lib/bootc/kargs.d && \
+    echo 'kargs = ["rd.luks.options=tpm2-device=auto"]' \
+        > /usr/lib/bootc/kargs.d/10-luks-tpm2.toml
+
 # Local users are best created at install time (see README) so credentials
 # don't end up in a public image.
 
