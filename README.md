@@ -130,7 +130,8 @@ A local `podman build` without `--build-arg COPR_SRPMS=...` uses the newest COPR
 patch for an older version is tried. To patch another package, add a file here.
 If the base image doesn't ship the package, its patched build is installed.
 
-**The kernel** (`patches/kernel-<version>.patch`) is handled a little differently:
+**The kernel** (`patches/kernel-<version>.patch`; there is none at the moment, so the
+image uses Fedora's kernel) is handled a little differently:
 kernel.spec doesn't apply extra `Patch` tags, so the patch replaces the spec's
 (normally empty) `linux-kernel-test.patch`, and only the base kernel is built (no debug
 variants, debuginfo, tools or UKI; `kernel-tools` and `python3-perf` stay stock). The
