@@ -1,7 +1,7 @@
 From 0ab343a5127dc6f253abd83688fce07ce7c44ae2 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sat, 18 Oct 2025 11:37:15 -0700
-Subject: [PATCH 01/24] DEBUG: useful scripts for local building and testing
+Subject: [PATCH 01/25] DEBUG: useful scripts for local building and testing
 
 Needs this installed:
 
@@ -95,13 +95,13 @@ index 0000000000..8075166055
 +
 +TILE_EN=1 SHELL_LOGFILE="shell-tile.log" ./shell-notile.sh
 -- 
-2.56.0
+2.56.1
 
 
-From 8b5233ea4cda9572d3852fcae69dfe2c07278daa Mon Sep 17 00:00:00 2001
+From da4bcdecd0053886eb8af3292f10d250012d34d6 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 14 Mar 2026 14:27:01 -0700
-Subject: [PATCH 02/24] debug monitor rotation helpers
+Subject: [PATCH 02/25] debug monitor rotation helpers
 
 ---
  config-debug/0/monitors.xml          | 120 ++++++++++++++++++++++++++
@@ -115,8 +115,8 @@ Subject: [PATCH 02/24] debug monitor rotation helpers
  data/org.gnome.mutter.gschema.xml.in |   2 +-
  run-notile.sh                        |   6 --
  run-tile.sh                          |   3 -
- run.sh                               |  30 +++++++
- 12 files changed, 971 insertions(+), 10 deletions(-)
+ run.sh                               |  45 ++++++++++
+ 12 files changed, 986 insertions(+), 10 deletions(-)
  create mode 100644 config-debug/0/monitors.xml
  create mode 100644 config-debug/0f/monitors.xml
  create mode 100644 config-debug/180/monitors.xml
@@ -1153,10 +1153,10 @@ index 18a3dce99b..0000000000
 -TILE_EN=1 MUTTER_LOGFILE="mutter-tile.log" ./run-notile.sh
 diff --git a/run.sh b/run.sh
 new file mode 100755
-index 0000000000..8848dfa690
+index 0000000000..cd56c062c9
 --- /dev/null
 +++ b/run.sh
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,45 @@
 +#!/bin/bash
 +
 +
@@ -1182,19 +1182,34 @@ index 0000000000..8848dfa690
 +
 +rm -f /var/run/user/1000/mutter-bt.log
 +
++# kmscon holds DRM master outside of logind, so tell it to step aside (and
++# take it back on exit). Write to /dev/tty since stdout goes to the log.
++if [ "$TERM" = kmscon ]; then
++    vt=$(cat /sys/class/tty/tty0/active)
++    restore() {
++        # Don't steal the GPU from another VT (e.g. gdm); wait to come back.
++        while [ "$(cat /sys/class/tty/tty0/active)" != "$vt" ]; do sleep 1; done
++        printf '\033]setForeground\a' > /dev/tty
++    }
++    trap restore EXIT
++    trap 'exit 130' INT TERM HUP
++    printf '\033]setBackground\a' > /dev/tty
++    sleep 0.3
++fi
++
 +CLUTTER_DEBUG="frame-clock,frame-timings" \
 +MUTTER_DEBUG="backend,kms" \
 +dbus-run-session mutter --wayland vte-2.91 &> "${MUTTER_LOGFILE:-mutter-notile.log}"
 +# Valgrind variant:
 +#CLUTTER_DEBUG="frame-clock,frame-timings" MUTTER_DEBUG="backend,kms" dbus-run-session /usr/bin/valgrind --log-file=mutter-valgrind.txt --enable-debuginfod=no --leak-check=full --show-leak-kinds=definite mutter --wayland vte-2.91 &> "${MUTTER_LOGFILE:-mutter-notile.log}"
 -- 
-2.56.0
+2.56.1
 
 
-From da403b33fe5540becac41f4165acfda189a51312 Mon Sep 17 00:00:00 2001
+From b631f383c86a7495f04b1a0f0348b941fc6cf714 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 21 Mar 2026 09:56:41 -0700
-Subject: [PATCH 03/24] HACK: fix reflect-x (lack of?) support for x1 carbon
+Subject: [PATCH 03/25] HACK: fix reflect-x (lack of?) support for x1 carbon
  gen 13
 
 ---
@@ -1214,13 +1229,13 @@ index 268981a2a1..b1b4b14756 100644
  
  static MetaKmsResourceChanges
 -- 
-2.56.0
+2.56.1
 
 
-From 1612a6ee829d34222c2c80972d46ba7ebf5569e4 Mon Sep 17 00:00:00 2001
+From 2e53892af73e73677c29193b2b47518c3ee882a4 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sun, 22 Mar 2026 09:45:02 -0700
-Subject: [PATCH 04/24] TILETEAR: Refactor calculate_tile_coordinate to
+Subject: [PATCH 04/25] TILETEAR: Refactor calculate_tile_coordinate to
  meta-output.c
 
 ---
@@ -1444,13 +1459,13 @@ index 3660b2b2fe..246bed499e 100644
  
  #define META_TYPE_OUTPUT (meta_output_get_type ())
 -- 
-2.56.0
+2.56.1
 
 
-From d41347bbe5674ae8bfeded70088a7e58f83ea7e7 Mon Sep 17 00:00:00 2001
+From a367c042b2dd551f6537207af81dfb53753085d0 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Fri, 28 Nov 2025 16:09:09 -0800
-Subject: [PATCH 05/24] TILETEAR: Add MetaRenderTarget[Native] classes
+Subject: [PATCH 05/25] TILETEAR: Add MetaRenderTarget[Native] classes
 
 ---
  src/backends/meta-render-target.c             | 156 ++++++++++++++++++
@@ -1808,13 +1823,13 @@ index 60970cefee..9ad3a64446 100644
    'backends/native/meta-renderer-display-egl-private.h',
    'backends/native/meta-renderer-egl.c',
 -- 
-2.56.0
+2.56.1
 
 
-From b014f0c07ce114cc49fe0ef8224c045e22ee8914 Mon Sep 17 00:00:00 2001
+From 5bc38a6555537fa51fb06b9e745bff0061263042 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Fri, 28 Nov 2025 20:07:07 -0800
-Subject: [PATCH 06/24] TILETEAR: MetaRendererView: PROP_CRTC ->
+Subject: [PATCH 06/25] TILETEAR: MetaRendererView: PROP_CRTC ->
  PROP_RENDER_TARGET
 
 ---
@@ -2292,13 +2307,13 @@ index 9a5f6eb487..df8710f468 100644
    /*
     * All outputs occupy the same region of the screen, as their contents are
 -- 
-2.56.0
+2.56.1
 
 
-From e855e386135cd354d0d6e2651648de158731b930 Mon Sep 17 00:00:00 2001
+From ddb5a5b838991ba233478aca0534acfba1ea5f74 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Fri, 28 Nov 2025 21:02:03 -0800
-Subject: [PATCH 07/24] TILETEAR: Add
+Subject: [PATCH 07/25] TILETEAR: Add
  meta_render_target_native_foreach_crtc_kms macro
 
 Also, accessor for primary MetaCrtcKms
@@ -2392,13 +2407,13 @@ index e353c8266d..1f14d08448 100644
 +       keep = !keep, count++) \
 +    for(crtc_kms_decl = META_CRTC_KMS (g_ptr_array_index (meta_render_target_get_crtcs (render_target), count)); keep; keep = !keep)
 -- 
-2.56.0
+2.56.1
 
 
-From 422e13d3c23429e9cc7810e9cf19b2cc024a1e31 Mon Sep 17 00:00:00 2001
+From 8073f80eab45022b66508f4f19d2252ab4c91350 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Fri, 28 Nov 2025 21:08:38 -0800
-Subject: [PATCH 08/24] TILETEAR: MetaCursorRenderNative: Render cursor on all
+Subject: [PATCH 08/25] TILETEAR: MetaCursorRenderNative: Render cursor on all
  crtcs in render target
 
 ---
@@ -2528,13 +2543,13 @@ index 7975c1a41f..83227f1099 100644
  meta_cursor_renderer_native_class_init (MetaCursorRendererNativeClass *klass)
  {
 -- 
-2.56.0
+2.56.1
 
 
-From d272941034406232facb104e2b10817f15fb7f3a Mon Sep 17 00:00:00 2001
+From b26500d3ac487654729f0df859ed9171929b63df Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sat, 29 Nov 2025 21:41:58 -0800
-Subject: [PATCH 09/24] TILETEAR: MetaOnscreenNative: hold a MetaRenderTarget
+Subject: [PATCH 09/25] TILETEAR: MetaOnscreenNative: hold a MetaRenderTarget
 
 It no longer holds one MetaCrtc and one MetaOutput.
 ---
@@ -3548,13 +3563,253 @@ index 381c87c05c..e9dc36ff1e 100644
        meta_topic (META_DEBUG_RENDER,
                    "Buffer not scanout compatible (see also KMS debug topic)");
 -- 
-2.56.0
+2.56.1
 
 
-From b008c2067ade19eaad3a0a6663457dededea7c86 Mon Sep 17 00:00:00 2001
+From d326e141d66303ce1aeaf7f18141b34cd4160686 Mon Sep 17 00:00:00 2001
+From: Andrew de los Reyes <adlr@gmail.com>
+Date: Sun, 29 Nov 2026 11:26:09 -0800
+Subject: [PATCH 10/25] TILETEAR: kms/update: Allow unresolved page flip
+ listeners for non-primary updates
+
+post_nonprimary_plane_update() previously attached page_flip_listener_vtable
+to every CRTC in the render target because on the main thread it cannot know
+which tile CRTC(s) a KMS update filter (such as MetaKmsCursorManager) will
+touch on the KMS thread.
+
+Allow meta_kms_update_add_page_flip_listener() to take a NULL CRTC (storing
+the MetaKmsDevice on the listener so unref remains safe before resolution),
+add meta_kms_update_touches_crtc() and
+meta_kms_update_resolve_page_flip_listeners(), and register a single
+unresolved listener in post_nonprimary_plane_update(). For now do_process()
+resolves it to crtc_frame->crtc; once CrtcFrame tracks a tile group of CRTCs,
+it will resolve onto a CRTC actually touched by the update.
+---
+ src/backends/native/meta-kms-impl-device.c    | 18 +++++
+ src/backends/native/meta-kms-update-private.h |  7 ++
+ src/backends/native/meta-kms-update.c         | 78 +++++++++++++++++--
+ src/backends/native/meta-onscreen-native.c    | 24 +++---
+ 4 files changed, 110 insertions(+), 17 deletions(-)
+
+diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
+index 78ac4e06b2..37c94fe666 100644
+--- a/src/backends/native/meta-kms-impl-device.c
++++ b/src/backends/native/meta-kms-impl-device.c
+@@ -1653,12 +1653,30 @@ do_process (MetaKmsImplDevice *impl_device,
+           GMainContext *thread_context =
+             meta_thread_impl_get_main_context (thread_impl);
+ 
++          meta_kms_update_resolve_page_flip_listeners (update,
++                                                       crtc_frame->crtc);
++
+           meta_kms_update_add_page_flip_listener (update,
+                                                   crtc_frame->crtc,
+                                                   &crtc_page_flip_listener_vtable,
+                                                   thread_context,
+                                                   crtc_frame, NULL);
+         }
++      else if (meta_kms_update_get_page_flip_listeners (update))
++        {
++          GList *l;
++
++          for (l = meta_kms_impl_device_peek_crtcs (impl_device); l; l = l->next)
++            {
++              MetaKmsCrtc *crtc = l->data;
++
++              if (meta_kms_update_touches_crtc (update, crtc))
++                {
++                  meta_kms_update_resolve_page_flip_listeners (update, crtc);
++                  break;
++                }
++            }
++        }
+     }
+ 
+   feedback = klass->process_update (impl_device, update, flags);
+diff --git a/src/backends/native/meta-kms-update-private.h b/src/backends/native/meta-kms-update-private.h
+index 9d5ab312af..cf82ac9a30 100644
+--- a/src/backends/native/meta-kms-update-private.h
++++ b/src/backends/native/meta-kms-update-private.h
+@@ -152,6 +152,7 @@ typedef struct _MetaKmsPageFlipListener
+ {
+   gatomicrefcount ref_count;
+ 
++  MetaKmsDevice *device;
+   MetaKmsCrtc *crtc;
+   const MetaKmsPageFlipListenerVtable *vtable;
+   GMainContext *main_context;
+@@ -240,6 +241,12 @@ MetaKmsCrtc * meta_kms_update_get_latch_crtc (MetaKmsUpdate *update);
+ 
+ void meta_kms_page_flip_listener_unref (MetaKmsPageFlipListener *listener);
+ 
++gboolean meta_kms_update_touches_crtc (MetaKmsUpdate *update,
++                                       MetaKmsCrtc   *crtc);
++
++void meta_kms_update_resolve_page_flip_listeners (MetaKmsUpdate *update,
++                                                  MetaKmsCrtc   *crtc);
++
+ gboolean meta_kms_update_is_empty (MetaKmsUpdate *update);
+ 
+ G_DEFINE_AUTOPTR_CLEANUP_FUNC (MetaKmsPlaneFeedback,
+diff --git a/src/backends/native/meta-kms-update.c b/src/backends/native/meta-kms-update.c
+index 475660e04f..01a395ff2b 100644
+--- a/src/backends/native/meta-kms-update.c
++++ b/src/backends/native/meta-kms-update.c
+@@ -196,13 +196,10 @@ meta_kms_mode_set_free (MetaKmsModeSet *mode_set)
+ void
+ meta_kms_page_flip_listener_unref (MetaKmsPageFlipListener *listener)
+ {
+-  MetaKmsDevice *device;
+-
+   if (!g_atomic_ref_count_dec (&listener->ref_count))
+     return;
+ 
+-  device = meta_kms_crtc_get_device (listener->crtc);
+-  meta_kms_queue_callback (meta_kms_device_get_kms (device),
++  meta_kms_queue_callback (meta_kms_device_get_kms (listener->device),
+                            listener->main_context,
+                            NULL,
+                            g_steal_pointer (&listener->user_data),
+@@ -625,10 +622,11 @@ meta_kms_update_add_page_flip_listener (MetaKmsUpdate                       *upd
+ {
+   MetaKmsPageFlipListener *listener;
+ 
+-  g_assert (meta_kms_crtc_get_device (crtc) == update->device);
++  g_assert (!crtc || meta_kms_crtc_get_device (crtc) == update->device);
+ 
+   listener = g_new0 (MetaKmsPageFlipListener, 1);
+   *listener = (MetaKmsPageFlipListener) {
++    .device = update->device,
+     .crtc = crtc,
+     .vtable = vtable,
+     .main_context = main_context,
+@@ -1255,6 +1253,76 @@ meta_kms_update_set_sync_fd (MetaKmsUpdate *update,
+   update->sync_fd = sync_fd;
+ }
+ 
++gboolean
++meta_kms_update_touches_crtc (MetaKmsUpdate *update,
++                              MetaKmsCrtc   *crtc)
++{
++  GList *l;
++  uint32_t crtc_id = meta_kms_crtc_get_id (crtc);
++
++  for (l = update->plane_assignments; l; l = l->next)
++    {
++      MetaKmsPlaneAssignment *plane_assignment = l->data;
++
++      if (plane_assignment->crtc == crtc)
++        return TRUE;
++    }
++
++  for (l = update->mode_sets; l; l = l->next)
++    {
++      MetaKmsModeSet *mode_set = l->data;
++
++      if (mode_set->crtc == crtc)
++        return TRUE;
++    }
++
++  for (l = update->crtc_updates; l; l = l->next)
++    {
++      MetaKmsCrtcUpdate *crtc_update = l->data;
++
++      if (crtc_update->crtc == crtc)
++        return TRUE;
++    }
++
++  for (l = update->crtc_color_updates; l; l = l->next)
++    {
++      MetaKmsCrtcColorUpdate *color_update = l->data;
++
++      if (color_update->crtc == crtc)
++        return TRUE;
++    }
++
++  for (l = update->connector_updates; l; l = l->next)
++    {
++      MetaKmsConnectorUpdate *connector_update = l->data;
++      const MetaKmsConnectorState *connector_state =
++        meta_kms_connector_get_current_state (connector_update->connector);
++
++      if (connector_state && connector_state->current_crtc_id == crtc_id)
++        return TRUE;
++    }
++
++  return FALSE;
++}
++
++void
++meta_kms_update_resolve_page_flip_listeners (MetaKmsUpdate *update,
++                                             MetaKmsCrtc   *crtc)
++{
++  GList *l;
++
++  g_assert (crtc);
++  g_assert (meta_kms_crtc_get_device (crtc) == update->device);
++
++  for (l = update->page_flip_listeners; l; l = l->next)
++    {
++      MetaKmsPageFlipListener *listener = l->data;
++
++      if (!listener->crtc)
++        listener->crtc = crtc;
++    }
++}
++
+ gboolean
+ meta_kms_update_is_empty (MetaKmsUpdate *update)
+ {
+diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
+index 4680365193..2549d52614 100644
+--- a/src/backends/native/meta-onscreen-native.c
++++ b/src/backends/native/meta-onscreen-native.c
+@@ -2674,7 +2674,6 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
+   MetaKmsCrtc *primary_kms_crtc = get_primary_kms_crtc (onscreen_native->render_target);
+   MetaKmsDevice *kms_device = meta_render_target_native_get_kms_device (onscreen_native->render_target);
+   g_autoptr (MetaKmsFeedback) kms_feedback = NULL;
+-  MetaCrtc *crtc;
+ 
+   add_cogl_frame_info (primary_crtc, frame);
+ 
+@@ -2684,17 +2683,18 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
+                                        clutter_frame_ref (frame),
+                                        (GDestroyNotify) clutter_frame_unref);
+ 
+-  META_RENDER_TARGET_FOREACH_CRTC (onscreen_native->render_target, crtc)
+-    {
+-      MetaKmsCrtc *kms_crtc = meta_crtc_kms_get_kms_crtc (META_CRTC_KMS (crtc));
+-
+-      meta_kms_update_add_page_flip_listener (kms_update,
+-                                              kms_crtc,
+-                                              &page_flip_listener_vtable,
+-                                              NULL,
+-                                              clutter_frame_ref (frame),
+-                                              (GDestroyNotify) clutter_frame_unref);
+-    }
++  /*
++   * On tiled displays a non-primary update (such as a cursor update injected
++   * by MetaKmsCursorManager in the KMS thread) may only touch a subset of the
++   * tile group's CRTCs. Passing NULL lets KMS attach the listener to a CRTC
++   * that the commit actually touches.
++   */
++  meta_kms_update_add_page_flip_listener (kms_update,
++                                          NULL,
++                                          &page_flip_listener_vtable,
++                                          NULL,
++                                          clutter_frame_ref (frame),
++                                          (GDestroyNotify) clutter_frame_unref);
+ 
+   meta_topic (META_DEBUG_KMS,
+               "Posting non-primary plane update for CRTC %u (%s)",
+-- 
+2.56.1
+
+
+From 86ee27c27f28e8f6f44e739dcf584355d9ef7b4b Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sun, 30 Nov 2025 11:14:57 -0800
-Subject: [PATCH 10/24] TILETEAR: CrtcFrame.crtc->crtcs
+Subject: [PATCH 11/25] TILETEAR: CrtcFrame.crtc->crtcs
 
 Also, CrtcFrame.submitted_update.latch_crtc->latch_crtcs
 
@@ -3573,16 +3828,16 @@ CrtcFrames and creates a new one for the new set.
  src/backends/native/meta-kms-crtc.h           |   2 +
  src/backends/native/meta-kms-cursor-manager.c |   7 +-
  src/backends/native/meta-kms-device.h         |   1 +
- src/backends/native/meta-kms-impl-device.c    | 304 +++++++++++++-----
+ src/backends/native/meta-kms-impl-device.c    | 306 +++++++++++++-----
  src/backends/native/meta-kms-impl-device.h    |   3 +-
  src/backends/native/meta-kms-update-private.h |   3 +-
  src/backends/native/meta-kms-update.c         |  41 ++-
  src/backends/native/meta-kms-update.h         |   8 +-
  src/backends/native/meta-onscreen-native.c    |  10 +-
  .../native/meta-render-target-native.c        |  15 +-
- .../native/meta-render-target-native.h        |  22 +-
+ .../native/meta-render-target-native.h        |  20 +-
  src/tests/native-kms-device.c                 |   3 +-
- 13 files changed, 303 insertions(+), 133 deletions(-)
+ 13 files changed, 302 insertions(+), 134 deletions(-)
 
 diff --git a/src/backends/native/meta-kms-crtc.c b/src/backends/native/meta-kms-crtc.c
 index 29799a8d63..3075f3bc70 100644
@@ -3670,7 +3925,7 @@ index 564bfb9b1f..eaed511855 100644
  
  #define META_TYPE_KMS_DEVICE (meta_kms_device_get_type ())
 diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
-index 78ac4e06b2..c532b0c5df 100644
+index 37c94fe666..df01737bed 100644
 --- a/src/backends/native/meta-kms-impl-device.c
 +++ b/src/backends/native/meta-kms-impl-device.c
 @@ -42,6 +42,7 @@
@@ -3803,7 +4058,7 @@ index 78ac4e06b2..c532b0c5df 100644
              MetaKmsUpdate     *update,
              MetaKmsUpdateFlag  flags)
  {
-@@ -1645,19 +1650,24 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1645,8 +1650,8 @@ do_process (MetaKmsImplDevice *impl_device,
  
    if (!(flags & META_KMS_UPDATE_FLAG_TEST_ONLY))
      {
@@ -3814,8 +4069,12 @@ index 78ac4e06b2..c532b0c5df 100644
  
        if (crtc_frame)
          {
-           GMainContext *thread_context =
+@@ -1654,13 +1659,18 @@ do_process (MetaKmsImplDevice *impl_device,
              meta_thread_impl_get_main_context (thread_impl);
+ 
+           meta_kms_update_resolve_page_flip_listeners (update,
+-                                                       crtc_frame->crtc);
++                                                       g_ptr_array_index (crtc_frame->crtcs, 0));
  
 -          meta_kms_update_add_page_flip_listener (update,
 -                                                  crtc_frame->crtc,
@@ -3833,9 +4092,9 @@ index 78ac4e06b2..c532b0c5df 100644
 +                                                      crtc_frame, NULL);
 +            }
          }
-     }
- 
-@@ -1666,14 +1676,19 @@ do_process (MetaKmsImplDevice *impl_device,
+       else if (meta_kms_update_get_page_flip_listeners (update))
+         {
+@@ -1684,14 +1694,19 @@ do_process (MetaKmsImplDevice *impl_device,
    if (crtc_frame &&
        meta_kms_feedback_get_result (feedback) == META_KMS_FEEDBACK_PASSED)
      {
@@ -3858,7 +4117,7 @@ index 78ac4e06b2..c532b0c5df 100644
        if (cursor_assignment)
          {
            crtc_frame->cursor_enabled = cursor_assignment->buffer != NULL;
-@@ -1705,14 +1720,22 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1723,14 +1738,22 @@ do_process (MetaKmsImplDevice *impl_device,
  
  static MetaKmsFeedback *
  filter_and_process (MetaKmsImplDevice *impl_device,
@@ -3884,7 +4143,7 @@ index 78ac4e06b2..c532b0c5df 100644
  }
  
  static gpointer
-@@ -1721,8 +1744,8 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1739,8 +1762,8 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
                                GError         **error)
  {
    CrtcFrame *crtc_frame = user_data;
@@ -3895,7 +4154,7 @@ index 78ac4e06b2..c532b0c5df 100644
    MetaKmsImplDevice *impl_device = meta_kms_device_get_impl_device (device);
    MetaKmsImpl *impl = meta_kms_impl_device_get_impl (impl_device);
    g_autoptr (MetaKmsFeedback) feedback = NULL;
-@@ -1763,7 +1786,7 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1781,7 +1804,7 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
            meta_topic (META_DEBUG_KMS_DEADLINE,
                        "CRTC %d deferring update targeted %ld µs after "
                        "expected presentation time %ld",
@@ -3904,7 +4163,7 @@ index 78ac4e06b2..c532b0c5df 100644
                        target_presentation_time_us -
                        crtc_frame->deadline.expected_presentation_time_us,
                        crtc_frame->deadline.expected_presentation_time_us);
-@@ -1774,10 +1797,13 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1792,10 +1815,13 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
          }
      }
  
@@ -3922,7 +4181,7 @@ index 78ac4e06b2..c532b0c5df 100644
  
    if (!update)
      {
-@@ -1794,7 +1820,7 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1812,7 +1838,7 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
      }
  
    feedback = do_process (impl_device,
@@ -3931,7 +4190,7 @@ index 78ac4e06b2..c532b0c5df 100644
                           update,
                           META_KMS_UPDATE_FLAG_NONE);
  
-@@ -1805,13 +1831,13 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1823,13 +1849,13 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
  
    if (meta_is_topic_enabled (META_DEBUG_KMS_DEADLINE))
      {
@@ -3947,7 +4206,7 @@ index 78ac4e06b2..c532b0c5df 100644
                        dispatch_time_us,
                        lateness_us,
                        duration_us);
-@@ -1820,14 +1846,15 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1838,14 +1864,15 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
          {
            int64_t vblank_delta_us;
  
@@ -3966,7 +4225,7 @@ index 78ac4e06b2..c532b0c5df 100644
                        dispatch_time_us,
                        lateness_us,
                        duration_us,
-@@ -1836,7 +1863,12 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1854,7 +1881,12 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
          }
      }
  
@@ -3980,7 +4239,7 @@ index 78ac4e06b2..c532b0c5df 100644
  
    if (meta_kms_feedback_did_pass (feedback))
      crtc_frame->deadline.is_deadline_page_flip = TRUE;
-@@ -1848,22 +1880,51 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1866,22 +1898,51 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
  static void
  crtc_frame_free (CrtcFrame *crtc_frame)
  {
@@ -4034,7 +4293,7 @@ index 78ac4e06b2..c532b0c5df 100644
  }
  
  static gboolean
-@@ -1895,9 +1956,56 @@ is_using_deadline_timer (MetaKmsImplDevice *impl_device,
+@@ -1913,9 +1974,56 @@ is_using_deadline_timer (MetaKmsImplDevice *impl_device,
      }
  }
  
@@ -4092,7 +4351,7 @@ index 78ac4e06b2..c532b0c5df 100644
  {
    MetaKmsImplDevicePrivate *priv =
      meta_kms_impl_device_get_instance_private (impl_device);
-@@ -1906,21 +2014,29 @@ ensure_crtc_frame (MetaKmsImplDevice *impl_device,
+@@ -1924,21 +2032,29 @@ ensure_crtc_frame (MetaKmsImplDevice *impl_device,
    CrtcFrame *crtc_frame;
    gboolean want_deadline_timer, have_deadline_timer;
  
@@ -4127,7 +4386,7 @@ index 78ac4e06b2..c532b0c5df 100644
    have_deadline_timer = crtc_frame->deadline.timer_fd >= 0;
    if (want_deadline_timer && !have_deadline_timer)
      {
-@@ -1935,7 +2051,7 @@ ensure_crtc_frame (MetaKmsImplDevice *impl_device,
+@@ -1953,7 +2069,7 @@ ensure_crtc_frame (MetaKmsImplDevice *impl_device,
                                               crtc_frame);
  
        name = g_strdup_printf ("[mutter] KMS deadline clock (crtc: %u, %s)",
@@ -4136,7 +4395,7 @@ index 78ac4e06b2..c532b0c5df 100644
                                priv->path);
        g_source_set_name (source, name);
        g_source_set_priority (source, G_PRIORITY_HIGH + 1);
-@@ -1977,7 +2093,7 @@ queue_update (MetaKmsImplDevice *impl_device,
+@@ -1995,7 +2111,7 @@ queue_update (MetaKmsImplDevice *impl_device,
  static void
  meta_kms_impl_device_do_process_update (MetaKmsImplDevice *impl_device,
                                          CrtcFrame         *crtc_frame,
@@ -4145,7 +4404,7 @@ index 78ac4e06b2..c532b0c5df 100644
                                          MetaKmsUpdate     *update,
                                          MetaKmsUpdateFlag  flags)
  {
-@@ -1997,9 +2113,9 @@ meta_kms_impl_device_do_process_update (MetaKmsImplDevice *impl_device,
+@@ -2015,9 +2131,9 @@ meta_kms_impl_device_do_process_update (MetaKmsImplDevice *impl_device,
        disarm_crtc_frame_deadline_timer (crtc_frame);
      }
  
@@ -4157,7 +4416,7 @@ index 78ac4e06b2..c532b0c5df 100644
  
    if (meta_kms_feedback_did_pass (feedback) &&
        crtc_frame->deadline.armed)
-@@ -2019,7 +2135,8 @@ maybe_set_kms_ready_time (CrtcFrame     *crtc_frame,
+@@ -2037,7 +2153,8 @@ maybe_set_kms_ready_time (CrtcFrame     *crtc_frame,
        MetaKmsPlaneAssignment *assignment;
  
        assignment =
@@ -4167,7 +4426,7 @@ index 78ac4e06b2..c532b0c5df 100644
        if (!assignment ||
            !(assignment->flags &
              META_KMS_ASSIGN_PLANE_FLAG_DISABLE_IMPLICIT_SYNC))
-@@ -2035,13 +2152,14 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
+@@ -2053,13 +2170,14 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
                                     GError         **error)
  {
    CrtcFrame *crtc_frame = user_data;
@@ -4184,7 +4443,7 @@ index 78ac4e06b2..c532b0c5df 100644
  
    meta_assert_in_kms_impl (meta_kms_impl_get_kms (priv->impl));
  
-@@ -2050,11 +2168,11 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
+@@ -2068,11 +2186,11 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
    update = g_steal_pointer (&crtc_frame->submitted_update.kms_update);
    meta_kms_update_realize (update, impl_device);
  
@@ -4198,7 +4457,7 @@ index 78ac4e06b2..c532b0c5df 100644
  
    maybe_set_kms_ready_time (crtc_frame, update);
  
-@@ -2063,11 +2181,11 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
+@@ -2081,11 +2199,11 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
      {
        if (crtc_frame->pending_page_flip)
          {
@@ -4212,7 +4471,7 @@ index 78ac4e06b2..c532b0c5df 100644
                        priv->path);
          }
  
-@@ -2078,7 +2196,7 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
+@@ -2096,7 +2214,7 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
          return GINT_TO_POINTER (TRUE);
      }
  
@@ -4221,7 +4480,7 @@ index 78ac4e06b2..c532b0c5df 100644
                                            update,
                                            crtc_frame->submitted_update.flags);
  
-@@ -2092,7 +2210,7 @@ do_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2110,7 +2228,7 @@ do_handle_update (MetaKmsImplDevice *impl_device,
    MetaKmsImplDevicePrivate *priv =
      meta_kms_impl_device_get_instance_private (impl_device);
    MetaKmsImpl *kms_impl = meta_kms_impl_device_get_impl (impl_device);
@@ -4230,7 +4489,7 @@ index 78ac4e06b2..c532b0c5df 100644
    MetaKmsUpdate *update = crtc_frame->submitted_update.kms_update;
    MetaThreadImpl *thread_impl = META_THREAD_IMPL (kms_impl);
    int sync_fd = -1;
-@@ -2127,7 +2245,7 @@ do_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2145,7 +2263,7 @@ do_handle_update (MetaKmsImplDevice *impl_device,
                                           crtc_frame);
  
    name = g_strdup_printf ("[mutter] KMS update sync_fd (crtc: %u, %s)",
@@ -4239,7 +4498,7 @@ index 78ac4e06b2..c532b0c5df 100644
                            priv->path);
    g_source_set_name (source, name);
    g_source_set_priority (source, G_PRIORITY_HIGH + 1);
-@@ -2192,7 +2310,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2210,7 +2328,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
    MetaKmsImplDevicePrivate *priv =
      meta_kms_impl_device_get_instance_private (impl_device);
    g_autoptr (GError) error = NULL;
@@ -4248,7 +4507,7 @@ index 78ac4e06b2..c532b0c5df 100644
    CrtcFrame *crtc_frame;
    MetaKmsFeedback *feedback;
  
-@@ -2212,11 +2330,11 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2230,11 +2348,11 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
        return;
      }
  
@@ -4263,7 +4522,7 @@ index 78ac4e06b2..c532b0c5df 100644
        goto err;
      }
  
-@@ -2229,7 +2347,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2247,7 +2365,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
    if (!ensure_device_file (impl_device, &error))
      goto err;
  
@@ -4272,7 +4531,7 @@ index 78ac4e06b2..c532b0c5df 100644
  
    if (crtc_frame->submitted_update.kms_update)
      {
-@@ -2241,7 +2359,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2259,7 +2377,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
    crtc_frame->await_flush = FALSE;
    crtc_frame->submitted_update.kms_update = update;
    crtc_frame->submitted_update.flags = flags;
@@ -4281,7 +4540,7 @@ index 78ac4e06b2..c532b0c5df 100644
  
    do_handle_update (impl_device, crtc_frame);
  
-@@ -2261,12 +2379,13 @@ meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
+@@ -2279,12 +2397,13 @@ meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
    MetaKmsImplDevicePrivate *priv =
      meta_kms_impl_device_get_instance_private (impl_device);
    CrtcFrame *crtc_frame;
@@ -4296,7 +4555,7 @@ index 78ac4e06b2..c532b0c5df 100644
    crtc_frame->await_flush = TRUE;
  
    if (crtc_frame->deadline.armed)
-@@ -2275,16 +2394,16 @@ meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
+@@ -2293,16 +2412,16 @@ meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
  
  void
  meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
@@ -4316,7 +4575,7 @@ index 78ac4e06b2..c532b0c5df 100644
      {
        if (crtc_frame->pending_page_flip)
          return;
-@@ -2295,7 +2414,7 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
+@@ -2313,7 +2432,7 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
        if (crtc_frame->pending_update)
          {
            meta_kms_impl_device_do_process_update (impl_device, crtc_frame,
@@ -4325,7 +4584,7 @@ index 78ac4e06b2..c532b0c5df 100644
                                                    crtc_frame->pending_update,
                                                    META_KMS_UPDATE_FLAG_NONE);
          }
-@@ -2311,7 +2430,13 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
+@@ -2329,7 +2448,13 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
      }
  
    if (!crtc_frame->submitted_update.kms_update)
@@ -4340,7 +4599,7 @@ index 78ac4e06b2..c532b0c5df 100644
  }
  
  static void
-@@ -2333,29 +2458,32 @@ discard_update (MetaKmsImplDevice  *impl_device,
+@@ -2351,29 +2476,32 @@ discard_update (MetaKmsImplDevice  *impl_device,
    g_clear_pointer (update, meta_kms_update_free);
  }
  
@@ -4387,7 +4646,7 @@ index 78ac4e06b2..c532b0c5df 100644
  }
  
  static MetaKmsFeedback *
-@@ -2408,7 +2536,7 @@ meta_kms_impl_device_process_update (MetaKmsImplDevice *impl_device,
+@@ -2426,7 +2554,7 @@ meta_kms_impl_device_process_update (MetaKmsImplDevice *impl_device,
    if (flags & META_KMS_UPDATE_FLAG_TEST_ONLY)
      {
        return filter_and_process (impl_device,
@@ -4418,7 +4677,7 @@ index 57173924fa..340ba8ebf4 100644
  void meta_kms_impl_device_handle_page_flip_callback (MetaKmsImplDevice   *impl_device,
                                                       MetaKmsPageFlipData *page_flip_data);
 diff --git a/src/backends/native/meta-kms-update-private.h b/src/backends/native/meta-kms-update-private.h
-index 9d5ab312af..b0271b9f88 100644
+index cf82ac9a30..e11a446027 100644
 --- a/src/backends/native/meta-kms-update-private.h
 +++ b/src/backends/native/meta-kms-update-private.h
 @@ -26,6 +26,7 @@
@@ -4429,7 +4688,7 @@ index 9d5ab312af..b0271b9f88 100644
  
  typedef struct _MetaKmsCrtcColorUpdate
  {
-@@ -236,7 +237,7 @@ void meta_kms_update_realize (MetaKmsUpdate     *update,
+@@ -237,7 +238,7 @@ void meta_kms_update_realize (MetaKmsUpdate     *update,
  
  gboolean meta_kms_update_get_needs_modeset (MetaKmsUpdate *update);
  
@@ -4439,7 +4698,7 @@ index 9d5ab312af..b0271b9f88 100644
  void meta_kms_page_flip_listener_unref (MetaKmsPageFlipListener *listener);
  
 diff --git a/src/backends/native/meta-kms-update.c b/src/backends/native/meta-kms-update.c
-index 475660e04f..8d5294b938 100644
+index 01a395ff2b..6530ff2c10 100644
 --- a/src/backends/native/meta-kms-update.c
 +++ b/src/backends/native/meta-kms-update.c
 @@ -35,7 +35,7 @@ struct _MetaKmsUpdate
@@ -4451,7 +4710,7 @@ index 475660e04f..8d5294b938 100644
  
    GList *mode_sets;
    GList *plane_assignments;
-@@ -241,17 +241,9 @@ update_latch_crtc (MetaKmsUpdate *update,
+@@ -238,17 +238,9 @@ update_latch_crtc (MetaKmsUpdate *update,
  {
    if (update->is_latchable)
      {
@@ -4471,7 +4730,7 @@ index 475660e04f..8d5294b938 100644
          }
      }
  }
-@@ -1174,6 +1166,7 @@ meta_kms_update_new (MetaKmsDevice *device)
+@@ -1172,6 +1164,7 @@ meta_kms_update_new (MetaKmsDevice *device)
    update = g_new0 (MetaKmsUpdate, 1);
    update->device = device;
    update->is_latchable = TRUE;
@@ -4479,7 +4738,7 @@ index 475660e04f..8d5294b938 100644
    update->sync_fd = -1;
  
    return update;
-@@ -1185,6 +1178,7 @@ meta_kms_update_free (MetaKmsUpdate *update)
+@@ -1183,6 +1176,7 @@ meta_kms_update_free (MetaKmsUpdate *update)
    if (update->impl_device)
      meta_kms_impl_device_unhold_fd (update->impl_device);
  
@@ -4487,7 +4746,7 @@ index 475660e04f..8d5294b938 100644
    g_list_free_full (update->result_listeners,
                      (GDestroyNotify) meta_kms_result_listener_free);
    g_list_free_full (update->plane_assignments,
-@@ -1211,16 +1205,29 @@ meta_kms_update_realize (MetaKmsUpdate     *update,
+@@ -1209,16 +1203,29 @@ meta_kms_update_realize (MetaKmsUpdate     *update,
  }
  
  void
@@ -4550,7 +4809,7 @@ index 2ac666f832..03d347b6c3 100644
  META_EXPORT_TEST
  MetaKmsDevice * meta_kms_update_get_device (MetaKmsUpdate *update);
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index 4680365193..cbbcb3040b 100644
+index 2549d52614..07573f5cd7 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
 @@ -2652,10 +2652,7 @@ meta_onscreen_native_finish_frame (CoglOnscreen *onscreen,
@@ -4608,18 +4867,16 @@ index 6792b60b22..511877ffa2 100644
  
  int64_t
 diff --git a/src/backends/native/meta-render-target-native.h b/src/backends/native/meta-render-target-native.h
-index 7979f3418d..a1fae24390 100644
+index 7979f3418d..25ba077b64 100644
 --- a/src/backends/native/meta-render-target-native.h
 +++ b/src/backends/native/meta-render-target-native.h
-@@ -31,16 +31,26 @@
+@@ -31,16 +31,24 @@
  
  MetaKmsDevice * meta_render_target_native_get_kms_device (MetaRenderTarget *render_target);
  
 -/* Caller takes ownership of returned array, but elements within are borrowed */
 -GPtrArray *  /* of type MetaKmsCrtc * */
 -meta_render_target_native_get_kms_crtcs (MetaRenderTarget *render_target);
-+typedef GPtrArray MetaKmsCrtcPtrArray;  /* GPtrArray of MetaKmsCrtc *, must have at least 1 element */
-+
 +/* Returns a GPtrArray of MetaKmsCrtc *. Caller takes ownership of the
 + * returned array, and the array has a ref on each element.
 + */
@@ -4660,13 +4917,220 @@ index e9bff80107..8eea7c0f34 100644
    return NULL;
  }
 -- 
-2.56.0
+2.56.1
 
 
-From 786fd9f60d75031b0e21f3411f6ea664406cc328 Mon Sep 17 00:00:00 2001
+From a67730d266ed5fecdbf5491d4693a390c597019b Mon Sep 17 00:00:00 2001
+From: Rubin Simons <me@rubin55.org>
+Date: Sun, 1 Nov 2026 14:46:49 +0100
+Subject: [PATCH 12/25] kms/impl-device: Waited for all tile CRTCs to flip
+ before a commit
+
+do_process() added the crtc_frame page flip listener for each CRTC of
+the tile group, and the first flip event marked the frame ready. The
+next commit could then reach a CRTC with a pending flip and fail with
+EBUSY.
+
+The listener is now added only on CRTCs that the commit touches, and
+the frame is ready when the last of them has flipped. The main thread
+can now post an update before the last CRTC flips, so
+schedule_process() also commits a queued update when no deadline
+timer is used and no flip is pending.
+
+[adlr: also reset n_pending_page_flips when resetting pending_page_flip]
+---
+ src/backends/native/meta-kms-impl-device.c | 54 +++++++++++++++++-----
+ 1 file changed, 43 insertions(+), 11 deletions(-)
+
+diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
+index df01737bed..2d34188a9d 100644
+--- a/src/backends/native/meta-kms-impl-device.c
++++ b/src/backends/native/meta-kms-impl-device.c
+@@ -71,6 +71,7 @@ typedef struct _CrtcDeadline
+   gboolean cursor_enabled;
+   gboolean cursor_moved_last_frame;
+   gboolean pending_page_flip;
++  int n_pending_page_flips;
+   int64_t kms_ready_time_us;
+   int refcnt;
+ 
+@@ -1470,6 +1471,16 @@ rearm_deadline_timer (MetaKmsImplDevice *impl_device,
+   return ensure_deadline_timer_armed (impl_device, crtc_frame);
+ }
+ 
++/* A commit on a tile group flips each CRTC; wait for the last one */
++static gboolean
++crtc_frame_page_flip_done (CrtcFrame *crtc_frame)
++{
++  if (crtc_frame->n_pending_page_flips > 0)
++    crtc_frame->n_pending_page_flips--;
++
++  return crtc_frame->n_pending_page_flips == 0;
++}
++
+ static void
+ notify_crtc_frame_ready (CrtcFrame *crtc_frame)
+ {
+@@ -1543,7 +1554,8 @@ crtc_page_flip_feedback_flipped (MetaKmsCrtc  *crtc,
+         }
+     }
+ 
+-  notify_crtc_frame_ready (crtc_frame);
++  if (crtc_frame_page_flip_done (crtc_frame))
++    notify_crtc_frame_ready (crtc_frame);
+ }
+ 
+ static void
+@@ -1552,7 +1564,8 @@ crtc_page_flip_feedback_ready (MetaKmsCrtc *crtc,
+ {
+   CrtcFrame *crtc_frame = user_data;
+ 
+-  notify_crtc_frame_ready (crtc_frame);
++  if (crtc_frame_page_flip_done (crtc_frame))
++    notify_crtc_frame_ready (crtc_frame);
+ }
+ 
+ static void
+@@ -1561,7 +1574,8 @@ crtc_page_flip_feedback_mode_set_fallback (MetaKmsCrtc *crtc,
+ {
+   CrtcFrame *crtc_frame = user_data;
+ 
+-  crtc_frame->pending_page_flip = FALSE;
++  if (crtc_frame_page_flip_done (crtc_frame))
++    crtc_frame->pending_page_flip = FALSE;
+ }
+ 
+ static void
+@@ -1571,7 +1585,8 @@ crtc_page_flip_feedback_discarded (MetaKmsCrtc  *crtc,
+ {
+   CrtcFrame *crtc_frame = user_data;
+ 
+-  crtc_frame->pending_page_flip = FALSE;
++  if (crtc_frame_page_flip_done (crtc_frame))
++    crtc_frame->pending_page_flip = FALSE;
+ }
+ 
+ static const MetaKmsPageFlipListenerVtable crtc_page_flip_listener_vtable = {
+@@ -1624,6 +1639,7 @@ do_process (MetaKmsImplDevice *impl_device,
+   MetaThreadImpl *thread_impl = META_THREAD_IMPL (impl);
+   MetaKmsImplDeviceClass *klass = META_KMS_IMPL_DEVICE_GET_CLASS (impl_device);
+   CrtcFrame *crtc_frame = NULL;
++  g_autoptr (GPtrArray) flip_crtcs = g_ptr_array_new ();
+   MetaKmsFeedback *feedback;
+   MetaKmsResourceChanges changes = META_KMS_RESOURCE_CHANGE_NONE;
+ 
+@@ -1665,6 +1681,19 @@ do_process (MetaKmsImplDevice *impl_device,
+             {
+               MetaKmsCrtc *crtc = g_ptr_array_index (crtc_frame->crtcs, i);
+ 
++              if (meta_kms_update_touches_crtc (update, crtc))
++                g_ptr_array_add (flip_crtcs, crtc);
++            }
++
++          /* Like a single CRTC, expect a flip on the primary CRTC */
++          if (flip_crtcs->len == 0)
++            g_ptr_array_add (flip_crtcs,
++                             g_ptr_array_index (crtc_frame->crtcs, 0));
++
++          for (unsigned int i = 0; i < flip_crtcs->len; i++)
++            {
++              MetaKmsCrtc *crtc = g_ptr_array_index (flip_crtcs, i);
++
+               meta_kms_update_add_page_flip_listener (update,
+                                                       crtc,
+                                                       &crtc_page_flip_listener_vtable,
+@@ -1697,6 +1726,7 @@ do_process (MetaKmsImplDevice *impl_device,
+       MetaKmsPlaneAssignment *cursor_assignment = NULL;
+ 
+       crtc_frame->pending_page_flip = TRUE;
++      crtc_frame->n_pending_page_flips += flip_crtcs->len;
+       meta_kms_feedback_set_ready_time_us (feedback,
+                                            crtc_frame->kms_ready_time_us);
+ 
+@@ -2428,14 +2458,15 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
+ 
+       if (ensure_deadline_timer_armed (impl_device, crtc_frame))
+         return;
++    }
+ 
+-      if (crtc_frame->pending_update)
+-        {
+-          meta_kms_impl_device_do_process_update (impl_device, crtc_frame,
+-                                                  crtc_frame->crtcs,
+-                                                  crtc_frame->pending_update,
+-                                                  META_KMS_UPDATE_FLAG_NONE);
+-        }
++  /* Without a deadline timer, an update can wait for a tile CRTC flip */
++  if (crtc_frame->pending_update && !crtc_frame->pending_page_flip)
++    {
++      meta_kms_impl_device_do_process_update (impl_device, crtc_frame,
++                                              crtc_frame->crtcs,
++                                              crtc_frame->pending_update,
++                                              META_KMS_UPDATE_FLAG_NONE);
+     }
+ 
+   if (crtc_frame->pending_update)
+@@ -2485,6 +2516,7 @@ disarm_frame_source (gpointer key_unused, gpointer value, gpointer user_data)
+   crtc_frame->deadline.is_deadline_page_flip = FALSE;
+   crtc_frame->await_flush = FALSE;
+   crtc_frame->pending_page_flip = FALSE;
++  crtc_frame->n_pending_page_flips = 0;
+   disarm_crtc_frame_deadline_timer (crtc_frame);
+ 
+   discard_update (impl_device, &crtc_frame->pending_update);
+-- 
+2.56.1
+
+
+From 9e792a4471d7614622e0c061c45ec413d8394098 Mon Sep 17 00:00:00 2001
+From: Andrew de los Reyes <adlr@gmail.com>
+Date: Sun, 29 Nov 2026 12:56:54 -0800
+Subject: [PATCH 13/25] TILETEAR: kms/impl-device: Resolve page flip listeners
+ properly
+
+Resolve unresolved (ie, NULL CRTC) page flip listeners to the first
+CRTC that is actually flipping, rather than choose the primary CRTC in
+the frame, which may not be flipping.
+
+This ensures a non-primary update touching only a non-primary tile
+CRTC (e.g. cursor update on a secondary tile) has a page flip listener
+on a CRTC that actually flips.
+---
+ src/backends/native/meta-kms-impl-device.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
+index 2d34188a9d..cd3446bb79 100644
+--- a/src/backends/native/meta-kms-impl-device.c
++++ b/src/backends/native/meta-kms-impl-device.c
+@@ -1674,9 +1674,6 @@ do_process (MetaKmsImplDevice *impl_device,
+           GMainContext *thread_context =
+             meta_thread_impl_get_main_context (thread_impl);
+ 
+-          meta_kms_update_resolve_page_flip_listeners (update,
+-                                                       g_ptr_array_index (crtc_frame->crtcs, 0));
+-
+           for (unsigned int i = 0; i < crtc_frame->crtcs->len; i++)
+             {
+               MetaKmsCrtc *crtc = g_ptr_array_index (crtc_frame->crtcs, i);
+@@ -1690,6 +1687,9 @@ do_process (MetaKmsImplDevice *impl_device,
+             g_ptr_array_add (flip_crtcs,
+                              g_ptr_array_index (crtc_frame->crtcs, 0));
+ 
++          meta_kms_update_resolve_page_flip_listeners (update,
++                                                       g_ptr_array_index (flip_crtcs, 0));
++
+           for (unsigned int i = 0; i < flip_crtcs->len; i++)
+             {
+               MetaKmsCrtc *crtc = g_ptr_array_index (flip_crtcs, i);
+-- 
+2.56.1
+
+
+From 513200a7fe82a0c915fa5fae948f1e9a600a7b85 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sun, 20 Sep 2026 12:00:03 -0700
-Subject: [PATCH 11/24] TILETEAR:
+Subject: [PATCH 14/25] TILETEAR:
  meta_kms_impl_device_await_flush/meta_kms_device_await_flush: take group of
  crtcs
 
@@ -4729,10 +5193,10 @@ index eaed511855..ea3e046c72 100644
  gboolean meta_kms_device_handle_flush (MetaKmsDevice *device,
                                         MetaKmsCrtc   *crtc);
 diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
-index c532b0c5df..f7ae77f729 100644
+index cd3446bb79..a23dfa67e5 100644
 --- a/src/backends/native/meta-kms-impl-device.c
 +++ b/src/backends/native/meta-kms-impl-device.c
-@@ -2374,15 +2374,14 @@ err:
+@@ -2422,15 +2422,14 @@ err:
  
  void
  meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
@@ -4764,7 +5228,7 @@ index 340ba8ebf4..fea85a6c1c 100644
  META_EXPORT_TEST
  void meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index cbbcb3040b..0ad92acc8b 100644
+index 07573f5cd7..2051aa14a7 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
 @@ -2470,9 +2470,12 @@ meta_onscreen_native_before_redraw (CoglOnscreen *onscreen,
@@ -4783,10 +5247,10 @@ index cbbcb3040b..0ad92acc8b 100644
  
    maybe_update_vrr (onscreen_native, frame);
 diff --git a/src/backends/native/meta-render-target-native.h b/src/backends/native/meta-render-target-native.h
-index a1fae24390..f0049074c6 100644
+index 25ba077b64..26a13cadd9 100644
 --- a/src/backends/native/meta-render-target-native.h
 +++ b/src/backends/native/meta-render-target-native.h
-@@ -38,19 +38,4 @@ typedef GPtrArray MetaKmsCrtcPtrArray;  /* GPtrArray of MetaKmsCrtc *, must have
+@@ -36,19 +36,4 @@ MetaKmsDevice * meta_render_target_native_get_kms_device (MetaRenderTarget *rend
   */
  GPtrArray * meta_render_target_native_get_kms_crtc_array (MetaRenderTarget *render_target);
  
@@ -4836,13 +5300,13 @@ index 8eea7c0f34..c1ed45d63f 100644
    meta_flush_input (test_context);
  
 -- 
-2.56.0
+2.56.1
 
 
-From db1239c9c326b98552c7a40197fce98b7d5aa2e5 Mon Sep 17 00:00:00 2001
+From 7fa31a8d93a78b3b971cc375c784b933cee808a9 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:38:42 -0700
-Subject: [PATCH 12/24] TILETEAR: MetaMonitor: add
+Subject: [PATCH 15/25] TILETEAR: MetaMonitor: add
  meta_monitor_mode_foreach_crtc_group()
 
 Like meta_monitor_mode_foreach_crtc(), but hands the callback every
@@ -4928,13 +5392,13 @@ index 7eeec52e6c..0889d3e4cc 100644
  meta_monitor_mode_foreach_output (MetaMonitor          *monitor,
                                    MetaMonitorMode      *mode,
 -- 
-2.56.0
+2.56.1
 
 
-From 676c2a5b023d096675ba6a11f75652efdfeb47a1 Mon Sep 17 00:00:00 2001
+From 45798cbe54ed17a3ca70e9c581c610b790930503 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:38:47 -0700
-Subject: [PATCH 13/24] TILETEAR: MetaRenderTarget: add
+Subject: [PATCH 16/25] TILETEAR: MetaRenderTarget: add
  meta_render_target_get_output_frame()
 
 Returns the extents covered by all of the render target's outputs
@@ -5017,13 +5481,13 @@ index a6ee5a4de5..ccfeca6dd2 100644
   * `output` within `render_target`. This function does not look at the
   * bigger picture of how this `render_target` may fit into a
 -- 
-2.56.0
+2.56.1
 
 
-From c4c12bab276c899eddc538525f01a062add02b10 Mon Sep 17 00:00:00 2001
+From fc74a3a479205dd0cb6b401a0aca9f039587afb0 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:40:13 -0700
-Subject: [PATCH 14/24] TILETEAR: Create MetaRendererViews from a
+Subject: [PATCH 17/25] TILETEAR: Create MetaRendererViews from a
  MetaRenderTarget
 
 MetaLogicalMonitor now builds a MetaRenderTarget for each group of
@@ -5249,7 +5713,7 @@ index 4a6e617dc5..11746731f4 100644
    void (* rebuild_views) (MetaRenderer *renderer);
    void (* resume) (MetaRenderer *renderer);
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index 0ad92acc8b..04560b21ae 100644
+index 2051aa14a7..9171d2e37d 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
 @@ -3848,14 +3848,15 @@ on_privacy_screen_enabled_changed (MetaOutput         *output,
@@ -5380,13 +5844,13 @@ index 52450d091a..fb816e3417 100644
                                "color-device", color_device,
                                "stage", meta_backend_get_stage (backend),
 -- 
-2.56.0
+2.56.1
 
 
-From 72768afe2811ff0dbb434a05892ab40f33e24b1d Mon Sep 17 00:00:00 2001
+From 3603e6b3ba10c6c027cc9e6c3aa0bf28dd7592da Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:40:20 -0700
-Subject: [PATCH 15/24] TILETEAR: MetaLogicalMonitor: one render target per
+Subject: [PATCH 18/25] TILETEAR: MetaLogicalMonitor: one render target per
  tile group
 
 With TILE_EN=1, walk the current mode with
@@ -5446,13 +5910,13 @@ index 680c1eed92..285f3c7ab8 100644
  }
  
 -- 
-2.56.0
+2.56.1
 
 
-From 9c93b6825577a544609f928b3ec4db46225b0aa4 Mon Sep 17 00:00:00 2001
+From cf2f7f81ca565b57cc970b5138e5155204e5fbfb Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:40:20 -0700
-Subject: [PATCH 16/24] TILETEAR: tests: a tiled monitor's view spans all of
+Subject: [PATCH 19/25] TILETEAR: tests: a tiled monitor's view spans all of
  its tiles
 
 meta_check_monitor_configuration() compared each CRTC's layout against
@@ -5482,13 +5946,13 @@ index 20f87bf2a4..256cc4ccd1 100644
                                            view_layout.x,
                                            FLT_EPSILON);
 -- 
-2.56.0
+2.56.1
 
 
-From dbd0cdf0d677a7a7c2a6f96c4708f6c318f6fadc Mon Sep 17 00:00:00 2001
+From d000e3a0c0d7f2c001b53d2f7afa5374b2becd28 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Mon, 1 Dec 2025 22:15:13 -0800
-Subject: [PATCH 17/24] TILETEAR: MetaRendererNative: properly init modesets
+Subject: [PATCH 20/25] TILETEAR: MetaRendererNative: properly init modesets
 
 ---
  src/backends/native/meta-onscreen-native.c |  7 +--
@@ -5499,7 +5963,7 @@ Subject: [PATCH 17/24] TILETEAR: MetaRendererNative: properly init modesets
  5 files changed, 48 insertions(+), 35 deletions(-)
 
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index 04560b21ae..5ee24e023a 100644
+index 9171d2e37d..cc865ac4a1 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
 @@ -3981,11 +3981,10 @@ meta_onscreen_native_class_init (MetaOnscreenNativeClass *klass)
@@ -5662,39 +6126,32 @@ index adf5a4316e..8b5a07db3b 100644
    kms_device = meta_kms_crtc_get_device (kms_crtc);
  
 -- 
-2.56.0
+2.56.1
 
 
-From 5bad662384e40429f6023ee0fb4501c10c75b4c7 Mon Sep 17 00:00:00 2001
+From ddd78ffea940f9b78ac82ee2eb3753922a3b6ba8 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sun, 20 Sep 2026 12:42:37 -0700
-Subject: [PATCH 18/24] TILETEAR: MetaKmsCrtcLayout: Keep track of all
+Subject: [PATCH 21/25] TILETEAR: MetaKmsCrtcLayout: Keep track of all
  MetaKmsCrtcs in tile group
 
 ---
- src/backends/native/meta-kms-cursor-manager.h |  4 ++++
+ src/backends/native/meta-kms-cursor-manager.h |  3 +++
  src/backends/native/meta-renderer-native.c    | 13 +++++++++++++
  src/tests/native-kms-device.c                 |  4 ++++
- 3 files changed, 21 insertions(+)
+ 3 files changed, 20 insertions(+)
 
 diff --git a/src/backends/native/meta-kms-cursor-manager.h b/src/backends/native/meta-kms-cursor-manager.h
-index defcb783d4..4f98584df8 100644
+index defcb783d4..1ea585b0d0 100644
 --- a/src/backends/native/meta-kms-cursor-manager.h
 +++ b/src/backends/native/meta-kms-cursor-manager.h
-@@ -22,12 +22,16 @@
- 
- #include "backends/native/meta-backend-native-types.h"
- #include "backends/native/meta-kms-types.h"
-+#include "backends/native/meta-render-target-native.h"
- #include "core/util-private.h"
- #include "mtk/mtk.h"
- 
+@@ -28,6 +28,9 @@
  typedef struct _MetaKmsCrtcLayout
  {
    MetaKmsCrtc *crtc;
 +  /* All KmsCrtcs for the tile group in case of tiled display, including crtc. */
 +  /* In a non-tiled dispaly, group_crtcs would have just one element (crtc). */
-+  MetaKmsCrtcPtrArray *group_crtcs;
++  GPtrArray *group_crtcs;
    MetaKmsPlane *cursor_plane;
    graphene_rect_t layout;
    float scale;
@@ -5780,20 +6237,18 @@ index c1ed45d63f..1d52341335 100644
        .size = {
          .width = meta_kms_mode_get_width (mode),
 -- 
-2.56.0
+2.56.1
 
 
-From 380a0340c1154aa98384f9197d9260681c08cc8b Mon Sep 17 00:00:00 2001
+From eddac1bafba846fae5af1196eeabd89baa5e102a Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sun, 20 Sep 2026 13:51:09 -0700
-Subject: [PATCH 19/24] TILETEAR: MetaKmsCursorManager: track all Crtcs in a
+Subject: [PATCH 22/25] TILETEAR: MetaKmsCursorManager: track all Crtcs in a
  tile group
 
 ---
- src/backends/native/meta-kms-cursor-manager.c   | 16 +++++++++++-----
- src/backends/native/meta-kms-cursor-manager.h   |  7 ++++---
- src/backends/native/meta-render-target-native.h |  2 --
- 3 files changed, 15 insertions(+), 10 deletions(-)
+ src/backends/native/meta-kms-cursor-manager.c | 16 +++++++++++-----
+ 1 file changed, 11 insertions(+), 5 deletions(-)
 
 diff --git a/src/backends/native/meta-kms-cursor-manager.c b/src/backends/native/meta-kms-cursor-manager.c
 index ccaa8c7c0d..cf0c3e50f2 100644
@@ -5884,332 +6339,14 @@ index ccaa8c7c0d..cf0c3e50f2 100644
                                   crtc_layout->cursor_plane,
                                   crtc_layout->layout,
                                   crtc_layout->scale,
-diff --git a/src/backends/native/meta-kms-cursor-manager.h b/src/backends/native/meta-kms-cursor-manager.h
-index 4f98584df8..a328e67cd5 100644
---- a/src/backends/native/meta-kms-cursor-manager.h
-+++ b/src/backends/native/meta-kms-cursor-manager.h
-@@ -29,9 +29,10 @@
- typedef struct _MetaKmsCrtcLayout
- {
-   MetaKmsCrtc *crtc;
--  /* All KmsCrtcs for the tile group in case of tiled display, including crtc. */
--  /* In a non-tiled dispaly, group_crtcs would have just one element (crtc). */
--  MetaKmsCrtcPtrArray *group_crtcs;
-+  /* A GPtrArray of MetaKmsCrtc *, holding every CRTC of the tile group
-+   * @crtc belongs to, @crtc included. For a non-tiled display it holds
-+   * @crtc alone. */
-+  GPtrArray *group_crtcs;
-   MetaKmsPlane *cursor_plane;
-   graphene_rect_t layout;
-   float scale;
-diff --git a/src/backends/native/meta-render-target-native.h b/src/backends/native/meta-render-target-native.h
-index f0049074c6..26a13cadd9 100644
---- a/src/backends/native/meta-render-target-native.h
-+++ b/src/backends/native/meta-render-target-native.h
-@@ -31,8 +31,6 @@
- 
- MetaKmsDevice * meta_render_target_native_get_kms_device (MetaRenderTarget *render_target);
- 
--typedef GPtrArray MetaKmsCrtcPtrArray;  /* GPtrArray of MetaKmsCrtc *, must have at least 1 element */
--
- /* Returns a GPtrArray of MetaKmsCrtc *. Caller takes ownership of the
-  * returned array, and the array has a ref on each element.
-  */
 -- 
-2.56.0
+2.56.1
 
 
-From 4ff3a7234da71c7af243ecacedd5db934356040e Mon Sep 17 00:00:00 2001
-From: Rubin Simons <me@rubin55.org>
-Date: Sun, 1 Nov 2026 14:46:42 +0100
-Subject: [PATCH 20/24] onscreen/native: Ignored duplicate page flip events on
- tiled monitors
-
-post_nonprimary_plane_update() added the page flip listener for each
-CRTC of the tile group. Each flip event then completed the same frame.
-The second event completed and unposted the next frame, which left two
-buffers with a frame_info and one on scanout. ensure_back_bo() then
-found no free buffer, and gnome-shell crashed in
-meta_onscreen_native_get_buffer_age().
-
-The page flip callbacks now ignore a frame that is no longer the
-posted frame.
----
- src/backends/native/meta-onscreen-native.c | 22 ++++++++++++++++++++++
- 1 file changed, 22 insertions(+)
-
-diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index 5ee24e023a..de39360a71 100644
---- a/src/backends/native/meta-onscreen-native.c
-+++ b/src/backends/native/meta-onscreen-native.c
-@@ -445,6 +445,16 @@ notify_frame_info_complete (CoglFrameInfo *info)
-   _cogl_onscreen_notify_complete (onscreen, info);
- }
- 
-+/* Tiled monitors send a flip event per CRTC; only one may complete */
-+static gboolean
-+is_posted_frame (ClutterFrame *frame)
-+{
-+  CoglFrameInfo *frame_info = clutter_frame_get_cogl_frame_info (frame);
-+  CoglOnscreen *onscreen = cogl_frame_info_get_onscreen (frame_info);
-+
-+  return META_ONSCREEN_NATIVE (onscreen)->posted_frame == frame;
-+}
-+
- static void
- notify_crtc_presented (MetaKmsCrtc      *kms_crtc,
-                        ClutterFrame     *frame,
-@@ -509,6 +519,9 @@ page_flip_feedback_flipped (MetaKmsCrtc  *kms_crtc,
-   int64_t presentation_time_us;
-   CoglFrameInfoFlag flags = COGL_FRAME_INFO_FLAG_VSYNC;
- 
-+  if (!is_posted_frame (frame))
-+    return;
-+
-   page_flip_time = (struct timeval) {
-     .tv_sec = tv_sec,
-     .tv_usec = tv_usec,
-@@ -544,6 +557,9 @@ page_flip_feedback_ready (MetaKmsCrtc *kms_crtc,
-   CoglFrameInfo *frame_info = clutter_frame_get_cogl_frame_info (frame);
-   CoglOnscreen *onscreen = cogl_frame_info_get_onscreen (frame_info);
- 
-+  if (!is_posted_frame (frame))
-+    return;
-+
-   frame_info->flags |= COGL_FRAME_INFO_FLAG_SYMBOLIC;
- 
-   notify_frame_info_complete (frame_info);
-@@ -558,6 +574,9 @@ page_flip_feedback_mode_set_fallback (MetaKmsCrtc *kms_crtc,
-   ClutterFrame *frame = user_data;
-   int64_t now_us;
- 
-+  if (!is_posted_frame (frame))
-+    return;
-+
-   /*
-    * We ended up not page flipping, thus we don't have a presentation time to
-    * use. Lets use the next best thing: the current time.
-@@ -583,6 +602,9 @@ page_flip_feedback_discarded (MetaKmsCrtc  *kms_crtc,
-   MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
-   int64_t frame_counter;
- 
-+  if (!is_posted_frame (frame))
-+    return;
-+
-   /*
-    * Page flipping failed, but we want to fail gracefully, so to avoid freezing
-    * the frame clock, emit a symbolic flip.
--- 
-2.56.0
-
-
-From 4e56283581672edf8c049500ac3a0e1984d0191e Mon Sep 17 00:00:00 2001
-From: Rubin Simons <me@rubin55.org>
-Date: Sun, 1 Nov 2026 14:46:49 +0100
-Subject: [PATCH 21/24] kms/impl-device: Waited for all tile CRTCs to flip
- before a commit
-
-do_process() added the crtc_frame page flip listener for each CRTC of
-the tile group, and the first flip event marked the frame ready. The
-next commit could then reach a CRTC with a pending flip and fail with
-EBUSY.
-
-The listener is now added only on CRTCs that the commit touches, and
-the frame is ready when the last of them has flipped. The main thread
-can now post an update before the last CRTC flips, so
-schedule_process() also commits a queued update when no deadline
-timer is used and no flip is pending.
-
-[adlr: use plain GPtrArray loops instead of meta_kms_crtc_ptr_array_foreach
- and meta_crtc_kms_ptr_array_get_primary, which this series removes]
----
- src/backends/native/meta-kms-impl-device.c | 94 +++++++++++++++++++---
- 1 file changed, 83 insertions(+), 11 deletions(-)
-
-diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
-index f7ae77f729..e470442eb6 100644
---- a/src/backends/native/meta-kms-impl-device.c
-+++ b/src/backends/native/meta-kms-impl-device.c
-@@ -71,6 +71,7 @@ typedef struct _CrtcDeadline
-   gboolean cursor_enabled;
-   gboolean cursor_moved_last_frame;
-   gboolean pending_page_flip;
-+  int n_pending_page_flips;
-   int64_t kms_ready_time_us;
-   int refcnt;
- 
-@@ -1470,6 +1471,16 @@ rearm_deadline_timer (MetaKmsImplDevice *impl_device,
-   return ensure_deadline_timer_armed (impl_device, crtc_frame);
- }
- 
-+/* A commit on a tile group flips each CRTC; wait for the last one */
-+static gboolean
-+crtc_frame_page_flip_done (CrtcFrame *crtc_frame)
-+{
-+  if (crtc_frame->n_pending_page_flips > 0)
-+    crtc_frame->n_pending_page_flips--;
-+
-+  return crtc_frame->n_pending_page_flips == 0;
-+}
-+
- static void
- notify_crtc_frame_ready (CrtcFrame *crtc_frame)
- {
-@@ -1543,7 +1554,8 @@ crtc_page_flip_feedback_flipped (MetaKmsCrtc  *crtc,
-         }
-     }
- 
--  notify_crtc_frame_ready (crtc_frame);
-+  if (crtc_frame_page_flip_done (crtc_frame))
-+    notify_crtc_frame_ready (crtc_frame);
- }
- 
- static void
-@@ -1552,7 +1564,8 @@ crtc_page_flip_feedback_ready (MetaKmsCrtc *crtc,
- {
-   CrtcFrame *crtc_frame = user_data;
- 
--  notify_crtc_frame_ready (crtc_frame);
-+  if (crtc_frame_page_flip_done (crtc_frame))
-+    notify_crtc_frame_ready (crtc_frame);
- }
- 
- static void
-@@ -1561,7 +1574,8 @@ crtc_page_flip_feedback_mode_set_fallback (MetaKmsCrtc *crtc,
- {
-   CrtcFrame *crtc_frame = user_data;
- 
--  crtc_frame->pending_page_flip = FALSE;
-+  if (crtc_frame_page_flip_done (crtc_frame))
-+    crtc_frame->pending_page_flip = FALSE;
- }
- 
- static void
-@@ -1571,7 +1585,8 @@ crtc_page_flip_feedback_discarded (MetaKmsCrtc  *crtc,
- {
-   CrtcFrame *crtc_frame = user_data;
- 
--  crtc_frame->pending_page_flip = FALSE;
-+  if (crtc_frame_page_flip_done (crtc_frame))
-+    crtc_frame->pending_page_flip = FALSE;
- }
- 
- static const MetaKmsPageFlipListenerVtable crtc_page_flip_listener_vtable = {
-@@ -1611,6 +1626,47 @@ queue_result_feedback (MetaKmsImplDevice *impl_device,
-     }
- }
- 
-+static gboolean
-+update_touches_crtc (MetaKmsUpdate *update,
-+                     MetaKmsCrtc   *crtc)
-+{
-+  GList *l;
-+
-+  for (l = meta_kms_update_get_plane_assignments (update); l; l = l->next)
-+    {
-+      MetaKmsPlaneAssignment *plane_assignment = l->data;
-+
-+      if (plane_assignment->crtc == crtc)
-+        return TRUE;
-+    }
-+
-+  for (l = meta_kms_update_get_mode_sets (update); l; l = l->next)
-+    {
-+      MetaKmsModeSet *mode_set = l->data;
-+
-+      if (mode_set->crtc == crtc)
-+        return TRUE;
-+    }
-+
-+  for (l = meta_kms_update_get_crtc_updates (update); l; l = l->next)
-+    {
-+      MetaKmsCrtcUpdate *crtc_update = l->data;
-+
-+      if (crtc_update->crtc == crtc)
-+        return TRUE;
-+    }
-+
-+  for (l = meta_kms_update_get_crtc_color_updates (update); l; l = l->next)
-+    {
-+      MetaKmsCrtcColorUpdate *color_update = l->data;
-+
-+      if (color_update->crtc == crtc)
-+        return TRUE;
-+    }
-+
-+  return FALSE;
-+}
-+
- static MetaKmsFeedback *
- do_process (MetaKmsImplDevice *impl_device,
-             GPtrArray         *latch_crtcs,
-@@ -1624,6 +1680,7 @@ do_process (MetaKmsImplDevice *impl_device,
-   MetaThreadImpl *thread_impl = META_THREAD_IMPL (impl);
-   MetaKmsImplDeviceClass *klass = META_KMS_IMPL_DEVICE_GET_CLASS (impl_device);
-   CrtcFrame *crtc_frame = NULL;
-+  g_autoptr (GPtrArray) flip_crtcs = g_ptr_array_new ();
-   MetaKmsFeedback *feedback;
-   MetaKmsResourceChanges changes = META_KMS_RESOURCE_CHANGE_NONE;
- 
-@@ -1662,6 +1719,19 @@ do_process (MetaKmsImplDevice *impl_device,
-             {
-               MetaKmsCrtc *crtc = g_ptr_array_index (crtc_frame->crtcs, i);
- 
-+              if (update_touches_crtc (update, crtc))
-+                g_ptr_array_add (flip_crtcs, crtc);
-+            }
-+
-+          /* Like a single CRTC, expect a flip on the primary CRTC */
-+          if (flip_crtcs->len == 0)
-+            g_ptr_array_add (flip_crtcs,
-+                             g_ptr_array_index (crtc_frame->crtcs, 0));
-+
-+          for (unsigned int i = 0; i < flip_crtcs->len; i++)
-+            {
-+              MetaKmsCrtc *crtc = g_ptr_array_index (flip_crtcs, i);
-+
-               meta_kms_update_add_page_flip_listener (update,
-                                                       crtc,
-                                                       &crtc_page_flip_listener_vtable,
-@@ -1679,6 +1749,7 @@ do_process (MetaKmsImplDevice *impl_device,
-       MetaKmsPlaneAssignment *cursor_assignment = NULL;
- 
-       crtc_frame->pending_page_flip = TRUE;
-+      crtc_frame->n_pending_page_flips += flip_crtcs->len;
-       meta_kms_feedback_set_ready_time_us (feedback,
-                                            crtc_frame->kms_ready_time_us);
- 
-@@ -2409,14 +2480,15 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
- 
-       if (ensure_deadline_timer_armed (impl_device, crtc_frame))
-         return;
-+    }
- 
--      if (crtc_frame->pending_update)
--        {
--          meta_kms_impl_device_do_process_update (impl_device, crtc_frame,
--                                                  crtc_frame->crtcs,
--                                                  crtc_frame->pending_update,
--                                                  META_KMS_UPDATE_FLAG_NONE);
--        }
-+  /* Without a deadline timer, an update can wait for a tile CRTC flip */
-+  if (crtc_frame->pending_update && !crtc_frame->pending_page_flip)
-+    {
-+      meta_kms_impl_device_do_process_update (impl_device, crtc_frame,
-+                                              crtc_frame->crtcs,
-+                                              crtc_frame->pending_update,
-+                                              META_KMS_UPDATE_FLAG_NONE);
-     }
- 
-   if (crtc_frame->pending_update)
--- 
-2.56.0
-
-
-From f6f0f037510489eef1c3a62275a32a9aa9803d46 Mon Sep 17 00:00:00 2001
+From 47d4cf8528cc97f388bc2dff755d9078abaacbbe Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sat, 20 Apr 2024 19:23:46 -0700
-Subject: [PATCH 22/24] ClutterEvent: Allow setting scroll delta on event
+Subject: [PATCH 23/25] ClutterEvent: Allow setting scroll delta on event
 
 ---
  clutter/clutter/clutter-event.c | 22 ++++++++++++++++++++++
@@ -6265,13 +6402,13 @@ index d87f3ec36e..21d5f8ac0f 100644
                                                                   gdouble                *dx,
                                                                   gdouble                *dy);
 -- 
-2.56.0
+2.56.1
 
 
-From 0a45ac2d542c23fc72112179b931acb4416573fd Mon Sep 17 00:00:00 2001
+From 08fe32043d460e7b07d86abfdb27c8de99d990a8 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@rivosinc.com>
 Date: Sun, 26 Feb 2023 19:52:49 -0800
-Subject: [PATCH 23/24] adlr: hacks to slow down Chrome scroll speed and honor
+Subject: [PATCH 24/25] adlr: hacks to slow down Chrome scroll speed and honor
  scroll stops
 
 ---
@@ -6316,13 +6453,13 @@ index b2e89dd495..36e279da33 100644
    if (window && !window->override_redirect &&
        (event_type == CLUTTER_KEY_PRESS ||
 -- 
-2.56.0
+2.56.1
 
 
-From eaad2d78daf6c8e17c7579457f894939d3ec543c Mon Sep 17 00:00:00 2001
+From cd60e89aaef95899e0122195c94e3c07da6797ff Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@rivosinc.com>
 Date: Sun, 19 Feb 2023 09:14:26 -0800
-Subject: [PATCH 24/24] adlr: hide mouse cursor when typing
+Subject: [PATCH 25/25] adlr: hide mouse cursor when typing
 
 show mouse cursor on any mouse event.
 
@@ -6388,5 +6525,5 @@ index e6571aef9d..63433594ef 100644
  
  static gboolean
 -- 
-2.56.0
+2.56.1
 
