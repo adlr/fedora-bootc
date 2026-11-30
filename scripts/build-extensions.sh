@@ -4,14 +4,16 @@
 #
 # Run this inside the base image, which has gnome-extensions for packing:
 #   podman run --rm -v "$PWD:/src:z" -e COPR_CONFIG \
-#     quay.io/fedora/fedora-silverblue:45 /src/scripts/build-extensions.sh [-n]
+#     quay.io/fedora/fedora-silverblue:45 /src/scripts/build-extensions.sh [-n] [-f pkg[,pkg...]]
 #
 # An extension's latest release is its highest vN tag, and N becomes the
 # package version. The extension is built here from that tag, and its zip is
 # the source of a noarch RPM that unpacks it into
 # /usr/share/gnome-shell/extensions/<uuid>.
 #
-#   -n   dry run: build the zips and SRPMs, but don't submit
+#   -n             dry run: build the zips and SRPMs, but don't submit
+#   -f pkg[,...]   force-rebuild these extensions even if already in COPR,
+#                  bumping the RPM release (1 -> 2 -> 3, ...)
 #
 # COPR_CONFIG, if set, is written to ~/.config/copr (the copr-cli API token).
 # SRPM_LIST, if set, is a file that gets the COPR source builds the image
@@ -22,10 +24,34 @@ COPR_PROJECT="${COPR_PROJECT:-andrewdelosreyes/gnome-patched}"
 LIST="$(cd "$(dirname "$0")/.." && pwd)/extensions.txt"
 WORK="${WORK:-$(mktemp -d)}"
 
+log() { echo "==> $*" >&2; }
+die() { echo "ERROR: $*" >&2; exit 1; }
+
 DRY_RUN=no
-if [ "${1:-}" = "-n" ]; then
-  DRY_RUN=yes
-fi
+declare -A FORCE
+while getopts "nf:" opt; do
+  case "$opt" in
+    n) DRY_RUN=yes ;;
+    f) IFS=',' read -ra _pkgs <<<"$OPTARG"
+       for _p in "${_pkgs[@]}"; do
+         _p="${_p#"${_p%%[![:space:]]*}"}"
+         _p="${_p%"${_p##*[![:space:]]}"}"
+         [ -n "$_p" ] && FORCE["$_p"]=1
+       done ;;
+    *) die "usage: $0 [-n] [-f pkg[,pkg...]]" ;;
+  esac
+done
+shift $((OPTIND - 1))
+[ $# = 0 ] || die "unexpected arguments: $*"
+
+declare -A KNOWN
+while read -r _p; do
+  KNOWN["$_p"]=1
+done < <(awk 'NF && $1 !~ /^#/ { print $1 }' "$LIST")
+for pkg in "${!FORCE[@]}"; do
+  [ -n "${KNOWN[$pkg]:-}" ] ||
+    die "unknown package in -f: $pkg (known: $(printf '%s\n' "${!KNOWN[@]}" | sort | paste -sd ',' | sed 's/,/, /g'))"
+done
 
 # Rawhide reports the number it will become (rpm -E %fedora), but its COPR
 # chroot is fedora-rawhide-<arch>
@@ -36,9 +62,6 @@ else
 fi
 CHROOT="fedora-$FEDORA-$(uname -m)"
 COPR_URL="https://download.copr.fedorainfracloud.org/results/$COPR_PROJECT/$CHROOT/"
-
-log() { echo "==> $*" >&2; }
-die() { echo "ERROR: $*" >&2; exit 1; }
 
 # Highest vN tag in repository $1, e.g. v45
 latest_tag() {
@@ -81,12 +104,20 @@ while read -r -u 3 pkg license url zip cmd; do
   version="${tag#v}"
 
   nvr="$(copr_nvr "$pkg" "$version")" || true
-  if [ -n "$nvr" ]; then
+  if [ -n "$nvr" ] && [ -z "${FORCE[$pkg]:-}" ]; then
     log "$nvr already in COPR"
     TARGETS+=("$nvr")
     continue
   fi
-  log "Building $pkg-$version from $url $tag"
+
+  rel=1
+  if [ -n "$nvr" ]; then
+    cur_rel="${nvr##*-}"
+    cur_rel="${cur_rel%%.*}"
+    [[ "$cur_rel" =~ ^[0-9]+$ ]] || die "unexpected release in $nvr"
+    rel=$(( 10#$cur_rel + 1 ))
+  fi
+  log "Building $pkg-$version-$rel from $url $tag"
 
   dir="$WORK/$pkg"
   rm -rf "$dir"
@@ -99,9 +130,9 @@ while read -r -u 3 pkg license url zip cmd; do
 
   # Name, description and uuid from the extension's own metadata
   python3 -I - "$dir/rpm/${zip##*/}" "$dir/rpm/$pkg.spec" \
-    "$pkg" "$version" "$license" "${url%.git}" <<'EOF'
+    "$pkg" "$version" "$rel" "$license" "${url%.git}" <<'EOF'
 import json, sys, time, zipfile
-zpath, spec, pkg, version, license, url = sys.argv[1:]
+zpath, spec, pkg, version, rel, license, url = sys.argv[1:]
 with zipfile.ZipFile(zpath) as z:
     meta = json.loads(z.read('metadata.json'))
 esc = lambda s: s.replace('%', '%%')
@@ -114,7 +145,7 @@ with open(spec, 'w') as f:
 
 Name:           {pkg}
 Version:        {version}
-Release:        1%{{?dist}}
+Release:        {rel}%{{?dist}}
 Summary:        GNOME Shell extension: {esc(meta['name'])}
 License:        {license}
 URL:            {url}
@@ -142,7 +173,7 @@ chmod -R u=rwX,go=rX "$dest"
 %{{_datadir}}/gnome-shell/extensions/%{{uuid}}
 
 %changelog
-* {date} {packager} - {version}-1
+* {date} {packager} - {version}-{rel}
 - Built from tag v{version}
 ''')
 EOF

@@ -21,6 +21,10 @@ on:
         description: Fedora release number (e.g. 46), or rawhide
         required: true
         default: "45"
+      rebuild:
+        description: Comma-separated COPR packages to force-rebuild (e.g. mutter,vte291)
+        required: false
+        default: ""
 
 env:
   # Releases built daily, on push and for pull requests, each tagged :<version>
@@ -68,4 +72,5 @@ jobs:
     with:
       version: ${{ matrix.version }}
       latest: ${{ matrix.version == needs.versions.outputs.latest }}
+      rebuild: ${{ inputs.rebuild }}
     secrets: inherit

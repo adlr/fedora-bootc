@@ -13,6 +13,10 @@ on:
         description: Also tag the image as latest
         type: boolean
         default: false
+      rebuild:
+        description: Comma-separated COPR packages to force-rebuild
+        type: string
+        default: ""
 
 env:
   IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/fedora-bootc
@@ -26,12 +30,51 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       ref: ${{ steps.resolve.outputs.ref }}
+      patched_rebuild: ${{ steps.rebuild.outputs.patched }}
+      ext_rebuild: ${{ steps.rebuild.outputs.extensions }}
     steps:
       - name: Resolve base image digest
         id: resolve
         run: |
           digest="$(skopeo inspect --format '{{.Digest}}' "docker://$BASE_IMAGE")"
           echo "ref=${BASE_IMAGE%:*}@$digest" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: inputs.rebuild != ''
+
+      - name: Validate rebuild packages
+        id: rebuild
+        if: inputs.rebuild != ''
+        env:
+          REBUILD: ${{ inputs.rebuild }}
+        run: |
+          declare -A patched_set ext_set
+          for f in patches/*.patch; do
+            [ -e "$f" ] && patched_set["$(basename "${f%-*}")"]=1
+          done
+          while read -r pkg _ || [ -n "${pkg:-}" ]; do
+            [ -n "$pkg" ] && [ "${pkg:0:1}" != "#" ] && ext_set["$pkg"]=1
+          done < extensions.txt
+
+          patched=()
+          exts=()
+          IFS=',' read -ra items <<<"$REBUILD"
+          for raw in "${items[@]}"; do
+            pkg="${raw#"${raw%%[![:space:]]*}"}"
+            pkg="${pkg%"${pkg##*[![:space:]]}"}"
+            [ -n "$pkg" ] || continue
+            if [ -n "${patched_set[$pkg]:-}" ]; then
+              patched+=("$pkg")
+            elif [ -n "${ext_set[$pkg]:-}" ]; then
+              exts+=("$pkg")
+            else
+              valid="$(printf '%s\n' "${!patched_set[@]}" "${!ext_set[@]}" | sort -u | paste -sd ',' | sed 's/,/, /g')"
+              echo "::error::unknown package '$pkg' in rebuild (valid: $valid)"
+              exit 1
+            fi
+          done
+          echo "patched=$(IFS=,; echo "${patched[*]}")" >> "$GITHUB_OUTPUT"
+          echo "extensions=$(IFS=,; echo "${exts[*]}")" >> "$GITHUB_OUTPUT"
 
   patched-packages:
     needs: base-image
@@ -49,10 +92,14 @@ jobs:
         env:
           COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
           BASE: ${{ needs.base-image.outputs.ref }}
+          REBUILD: ${{ needs.base-image.outputs.patched_rebuild }}
         run: |
           args=()
           if [ "${{ github.event_name }}" = pull_request ]; then
             args+=(-n)
+          fi
+          if [ -n "$REBUILD" ]; then
+            args+=(-f "$REBUILD")
           fi
           podman run --rm -v "$PWD:/src:z" -v "$RUNNER_TEMP:/out:z" \
             -e COPR_CONFIG -e SRPM_LIST=/out/srpms \
@@ -74,10 +121,14 @@ jobs:
         env:
           COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
           BASE: ${{ needs.base-image.outputs.ref }}
+          REBUILD: ${{ needs.base-image.outputs.ext_rebuild }}
         run: |
           args=()
           if [ "${{ github.event_name }}" = pull_request ]; then
             args+=(-n)
+          fi
+          if [ -n "$REBUILD" ]; then
+            args+=(-f "$REBUILD")
           fi
           podman run --rm -v "$PWD:/src:z" -v "$RUNNER_TEMP:/out:z" \
             -e COPR_CONFIG -e SRPM_LIST=/out/srpms \

@@ -4,7 +4,7 @@
 #
 # Run this inside the base image so `rpm` reports the versions it ships:
 #   podman run --rm -v "$PWD:/src:z" -e COPR_CONFIG \
-#     quay.io/fedora/fedora-silverblue:45 /src/scripts/build-patched.sh [-n]
+#     quay.io/fedora/fedora-silverblue:45 /src/scripts/build-patched.sh [-n] [-f pkg[,pkg...]]
 #
 # Packages it doesn't ship use the newest version in the Fedora repos, so the
 # Containerfile must install those before upgrading to the COPR builds.
@@ -12,7 +12,9 @@
 # Patches are named patches/<source package>-<upstream version>.patch. If no
 # patch matches the image's version exactly, the newest older one is used.
 #
-#   -n   dry run: prepare SRPMs and check the patches apply, but don't submit
+#   -n             dry run: prepare SRPMs and check the patches apply, but don't submit
+#   -f pkg[,...]   force-rebuild these packages even if already in COPR, bumping
+#                  the suffix (.patched -> .patched.2 -> .patched.3, ...)
 #
 # COPR_CONFIG, if set, is written to ~/.config/copr (the copr-cli API token).
 # SRPM_LIST, if set, is a file that gets the COPR source builds the image
@@ -24,10 +26,25 @@ SUFFIX="${SUFFIX:-.patched}"
 PATCH_DIR="$(cd "$(dirname "$0")/../patches" && pwd)"
 WORK="${WORK:-$(mktemp -d)}"
 
+log() { echo "==> $*" >&2; }
+die() { echo "ERROR: $*" >&2; exit 1; }
+
 DRY_RUN=no
-if [ "${1:-}" = "-n" ]; then
-  DRY_RUN=yes
-fi
+declare -A FORCE
+while getopts "nf:" opt; do
+  case "$opt" in
+    n) DRY_RUN=yes ;;
+    f) IFS=',' read -ra _pkgs <<<"$OPTARG"
+       for _p in "${_pkgs[@]}"; do
+         _p="${_p#"${_p%%[![:space:]]*}"}"
+         _p="${_p%"${_p##*[![:space:]]}"}"
+         [ -n "$_p" ] && FORCE["$_p"]=1
+       done ;;
+    *) die "usage: $0 [-n] [-f pkg[,pkg...]]" ;;
+  esac
+done
+shift $((OPTIND - 1))
+[ $# = 0 ] || die "unexpected arguments: $*"
 
 # Rawhide reports the number it will become (rpm -E %fedora), but its COPR
 # chroot is fedora-rawhide-<arch>
@@ -38,9 +55,6 @@ else
 fi
 CHROOT="fedora-$FEDORA-$(uname -m)"
 COPR_URL="https://download.copr.fedorainfracloud.org/results/$COPR_PROJECT/$CHROOT/"
-
-log() { echo "==> $*" >&2; }
-die() { echo "ERROR: $*" >&2; exit 1; }
 
 # Source package NVR installed in this image, e.g. vte291-0.84.1-1.fc45
 image_nvr() {
@@ -74,15 +88,19 @@ pick_patch() {
   done | sort -V -k1,1 | tail -n1 | cut -d' ' -f2-
 }
 
-copr_has() {
+# Newest source build in COPR matching "$2" or "$2.<N>" (for forced rebuilds)
+copr_nvr() {
   dnf -q repoquery --refresh --repofrompath="gnome-patched,$COPR_URL" \
     --repo=gnome-patched --arch=src --qf '%{name}-%{version}-%{release}\n' "$1" |
-    grep -qxF "$1"
+    awk -v base="$2" \
+      '$0 == base || (index($0, base ".") == 1 && substr($0, length(base) + 2) ~ /^[0-9]+$/)' |
+    sort -V | tail -n1
 }
 
 # Collect versions before installing tools, which could pull in updates
 declare -A NVR
 for f in "$PATCH_DIR"/*.patch; do
+  [ -e "$f" ] || continue
   pkg="$(basename "${f%-*}")"
   [ -n "${NVR[$pkg]:-}" ] && continue
   nvr="$(image_nvr "$pkg")" || true
@@ -90,6 +108,11 @@ for f in "$PATCH_DIR"/*.patch; do
   [ -n "$nvr" ] || die "$pkg is neither in the base image nor in the Fedora repos"
   [ "$(wc -l <<<"$nvr")" = 1 ] || die "multiple versions of $pkg in image: $nvr"
   NVR[$pkg]="$nvr"
+done
+
+for pkg in "${!FORCE[@]}"; do
+  [ -n "${NVR[$pkg]:-}" ] ||
+    die "unknown package in -f: $pkg (known: $(printf '%s\n' "${!NVR[@]}" | sort | paste -sd ',' | sed 's/,/, /g'))"
 done
 
 log "Installing build tools"
@@ -115,13 +138,25 @@ for pkg in "${!NVR[@]}"; do
   rest="${nvr#"$pkg"-}"
   version="${rest%-*}"
   release="${rest#*-}"
-  target="$nvr$SUFFIX"
-  TARGETS+=("$target")
+  base="$nvr$SUFFIX"
 
-  if copr_has "$target"; then
-    log "$target already in COPR"
+  existing="$(copr_nvr "$pkg" "$base")" || true
+  if [ -n "$existing" ] && [ -z "${FORCE[$pkg]:-}" ]; then
+    log "$existing already in COPR"
+    TARGETS+=("$existing")
     continue
   fi
+
+  suffix="$SUFFIX"
+  if [ -n "$existing" ]; then
+    if [ "$existing" = "$base" ]; then
+      suffix="$SUFFIX.2"
+    else
+      suffix="$SUFFIX.$(( 10#${existing##*.} + 1 ))"
+    fi
+  fi
+  target="$nvr$suffix"
+  TARGETS+=("$target")
 
   patch="$(pick_patch "$pkg" "$version")"
   [ -n "$patch" ] || die "no patch in $PATCH_DIR for $pkg <= $version"
@@ -139,15 +174,15 @@ for pkg in "${!NVR[@]}"; do
     # Build only the base kernel (no debug variants, tools or selftests)
     # and skip debuginfo and the UKI, as `--with baseonly` etc. would.
     cp "$patch" "$dir/src/linux-kernel-test.patch"
-    sed -i -e "s/^%define specrelease .*/&$SUFFIX/" \
+    sed -i -e "s/^%define specrelease .*/&$suffix/" \
       -e '1i %define _with_baseonly 1\n%define _without_debuginfo 1\n%define _without_efiuki 1\n%define _without_doc 1' \
       "$dir/src/$pkg.spec"
-    grep -q "^%define specrelease .*$SUFFIX\$" "$dir/src/$pkg.spec" ||
+    grep -q "^%define specrelease .*${suffix//./\\.}\$" "$dir/src/$pkg.spec" ||
       die "could not set the kernel release"
   else
     cp "$patch" "$dir/src/"
 
-    python3 - "$dir/src/$pkg.spec" "${release%%.*}" "$SUFFIX" "$(basename "$patch")" <<'EOF'
+    python3 - "$dir/src/$pkg.spec" "${release%%.*}" "$suffix" "$(basename "$patch")" <<'EOF'
 import sys
 from specfile import Specfile
 path, relnum, suffix, patch = sys.argv[1:]

@@ -136,9 +136,11 @@ each patched package it:
 
 1. reads the version the base image ships, e.g. `vte291-0.84.1-1.fc45` (or, for a
    package the base image doesn't ship, the newest version in the Fedora repos);
-2. skips it if the COPR already has `vte291-0.84.1-1.fc45.patched`;
-3. otherwise downloads that exact SRPM from Koji, adds `.patched` to the release and
-   the patch to the spec, checks the patch applies, and submits it to COPR.
+2. skips it if the COPR already has `vte291-0.84.1-1.fc45.patched` (or a later
+   `.patched.<N>` rebuild);
+3. otherwise downloads that exact SRPM from Koji, adds `.patched` (or `.patched.<N>` on
+   a forced rebuild) to the release and the patch to the spec, checks the patch applies,
+   and submits it to COPR.
 
 The workflow waits for the COPR builds and fails if any of them fail, so the image isn't
 built.
@@ -173,8 +175,15 @@ signed with your own enrolled MOK key).
 <https://copr.fedorainfracloud.org/api/> (the same content as `~/.config/copr`). COPR
 tokens expire after 180 days, so renew the secret when they do.
 
+**Rebuilding after changing a patch** (when Fedora's package version hasn't changed):
+run the workflow manually (Actions → Build Fedora bootc images → Run workflow) and pass
+a comma-separated list of package names in **rebuild** (e.g. `mutter` or
+`mutter,vte291`). That forces a rebuild with an incremented suffix (`.patched.2`,
+`.patched.3`, …) so COPR and the image pick up the new build cleanly without deleting
+the old one.
+
 **Testing locally** (dry run: builds the SRPMs and checks the patches apply, but doesn't
-submit anything):
+submit anything; add `-f mutter` to test an updated patch for an already-built version):
 
 ```sh
 podman run --rm -v "$PWD:/src:z" quay.io/fedora/fedora-silverblue:45 \
@@ -201,7 +210,9 @@ Containerfile copies its udev rule from the installed extension to
 
 To add an extension, add a line to `extensions.txt`: package name, license, repository,
 the zip's path in the repository, and the build command. To rebuild an existing version
-(e.g. after changing the spec the script generates), delete that build in COPR.
+(e.g. after changing the spec the script generates), pass its package name in the manual
+workflow's **rebuild** input (or `-f <pkg>` locally), which bumps its RPM release
+(`1` → `2` → …).
 
 Dry run (builds the zips and SRPMs without submitting):
 
