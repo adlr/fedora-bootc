@@ -6,3 +6,4 @@
 gnome-shell-extension-three-finger-tab-switcher GPL-2.0-only   https://github.com/adlr/three-finger-tab-switcher.git  dist/threefingertabswitching@adlr.info.shell-extension.zip     ./build.sh
 gnome-shell-extension-stablestruts          GPL-2.0-only       https://github.com/adlr/StableStruts.git               stablestruts@adlr.info.shell-extension.zip                     make
 gnome-shell-extension-lg-ultrafine-brightness GPL-2.0-only https://github.com/adlr/lg-ultrafine-brightness.git dist/lgultrafinebrightness@adlr.info.shell-extension.zip ./build.sh
+gnome-shell-extension-mute-zeros-volume     GPL-2.0-or-later   https://github.com/adlr/mute-zeros-volume.git          mutezerosvolume@adlr.info.shell-extension.zip                  make pack
