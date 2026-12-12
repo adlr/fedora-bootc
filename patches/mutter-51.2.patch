@@ -1,4 +1,4 @@
-From 0ab343a5127dc6f253abd83688fce07ce7c44ae2 Mon Sep 17 00:00:00 2001
+From 1244b6c7a97898a91232326ddc19bd67255d8c99 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sat, 18 Oct 2025 11:37:15 -0700
 Subject: [PATCH 01/25] DEBUG: useful scripts for local building and testing
@@ -98,7 +98,7 @@ index 0000000000..8075166055
 2.56.1
 
 
-From da4bcdecd0053886eb8af3292f10d250012d34d6 Mon Sep 17 00:00:00 2001
+From 2eaf9d99352e2328939815af5b9b0349d9d928b0 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 14 Mar 2026 14:27:01 -0700
 Subject: [PATCH 02/25] debug monitor rotation helpers
@@ -1206,7 +1206,7 @@ index 0000000000..cd56c062c9
 2.56.1
 
 
-From b631f383c86a7495f04b1a0f0348b941fc6cf714 Mon Sep 17 00:00:00 2001
+From 6fc5b60928c8331fc6ec8efa62346900a32f7903 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 21 Mar 2026 09:56:41 -0700
 Subject: [PATCH 03/25] HACK: fix reflect-x (lack of?) support for x1 carbon
@@ -1232,7 +1232,7 @@ index 268981a2a1..b1b4b14756 100644
 2.56.1
 
 
-From 2e53892af73e73677c29193b2b47518c3ee882a4 Mon Sep 17 00:00:00 2001
+From a8005409308e364d6e601ac0ea064801d08e6ba7 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sun, 22 Mar 2026 09:45:02 -0700
 Subject: [PATCH 04/25] TILETEAR: Refactor calculate_tile_coordinate to
@@ -1245,10 +1245,10 @@ Subject: [PATCH 04/25] TILETEAR: Refactor calculate_tile_coordinate to
  3 files changed, 93 insertions(+), 81 deletions(-)
 
 diff --git a/src/backends/meta-monitor.c b/src/backends/meta-monitor.c
-index 04a91104bc..7eeec52e6c 100644
+index 3e8a96bb60..2ea28ca5ff 100644
 --- a/src/backends/meta-monitor.c
 +++ b/src/backends/meta-monitor.c
-@@ -1301,85 +1301,6 @@ find_tiled_monitor_outputs (MetaGpu    *gpu,
+@@ -1309,85 +1309,6 @@ find_tiled_monitor_outputs (MetaGpu    *gpu,
    return outputs;
  }
  
@@ -1334,7 +1334,7 @@ index 04a91104bc..7eeec52e6c 100644
  static void
  meta_monitor_tiled_calculate_tiled_size (MetaMonitor *monitor,
                                           int         *out_width,
-@@ -2105,8 +2026,17 @@ meta_monitor_tiled_calculate_crtc_pos (MetaMonitor         *monitor,
+@@ -2113,8 +2034,17 @@ meta_monitor_tiled_calculate_crtc_pos (MetaMonitor         *monitor,
  
    if (mode_tiled->is_tiled)
      {
@@ -1462,7 +1462,7 @@ index 3660b2b2fe..246bed499e 100644
 2.56.1
 
 
-From a367c042b2dd551f6537207af81dfb53753085d0 Mon Sep 17 00:00:00 2001
+From c857caa671dfe3f634d006ed3e84940a6a6c09cf Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Fri, 28 Nov 2025 16:09:09 -0800
 Subject: [PATCH 05/25] TILETEAR: Add MetaRenderTarget[Native] classes
@@ -1801,7 +1801,7 @@ index 0000000000..54be49ddc5
 +GPtrArray *  /* of type MetaKmsCrtc * */
 +meta_render_target_native_get_kms_crtcs (MetaRenderTarget *render_target);
 diff --git a/src/meson.build b/src/meson.build
-index 60970cefee..9ad3a64446 100644
+index dc198d9a73..7966465e08 100644
 --- a/src/meson.build
 +++ b/src/meson.build
 @@ -230,6 +230,8 @@ mutter_sources = [
@@ -1826,7 +1826,7 @@ index 60970cefee..9ad3a64446 100644
 2.56.1
 
 
-From 5bc38a6555537fa51fb06b9e745bff0061263042 Mon Sep 17 00:00:00 2001
+From 0b7d4d07f5afcb4438b7571746c0d3f536a59c3d Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Fri, 28 Nov 2025 20:07:07 -0800
 Subject: [PATCH 06/25] TILETEAR: MetaRendererView: PROP_CRTC ->
@@ -1908,7 +1908,7 @@ index 73968d569f..48808a74c0 100644
 +META_EXPORT_TEST
 +MetaBackend * meta_render_target_get_backend (MetaRenderTarget *render_target);
 diff --git a/src/backends/meta-renderer-view.c b/src/backends/meta-renderer-view.c
-index 113d8fbbd6..8fdc3470c1 100644
+index b4b8e31846..fbb6518940 100644
 --- a/src/backends/meta-renderer-view.c
 +++ b/src/backends/meta-renderer-view.c
 @@ -44,7 +44,7 @@ enum
@@ -1945,7 +1945,7 @@ index 113d8fbbd6..8fdc3470c1 100644
  }
  
  static void
-@@ -134,8 +134,8 @@ meta_renderer_view_get_property (GObject    *object,
+@@ -148,8 +148,8 @@ meta_renderer_view_get_property (GObject    *object,
      case PROP_BACKEND:
        g_value_set_object (value, priv->backend);
        break;
@@ -1956,7 +1956,7 @@ index 113d8fbbd6..8fdc3470c1 100644
        break;
      case PROP_COLOR_DEVICE:
        g_value_set_object (value, priv->color_device);
-@@ -161,8 +161,8 @@ meta_renderer_view_set_property (GObject      *object,
+@@ -175,8 +175,8 @@ meta_renderer_view_set_property (GObject      *object,
      case PROP_BACKEND:
        priv->backend = g_value_get_object (value);
        break;
@@ -1967,7 +1967,7 @@ index 113d8fbbd6..8fdc3470c1 100644
        break;
      case PROP_COLOR_DEVICE:
        g_set_object (&priv->color_device, g_value_get_object (value));
-@@ -202,6 +202,7 @@ meta_renderer_view_dispose (GObject *object)
+@@ -216,6 +216,7 @@ meta_renderer_view_dispose (GObject *object)
    MetaRendererViewPrivate *priv =
      meta_renderer_view_get_instance_private (view);
  
@@ -1975,7 +1975,7 @@ index 113d8fbbd6..8fdc3470c1 100644
    g_clear_object (&priv->color_device);
  
    G_OBJECT_CLASS (meta_renderer_view_parent_class)->dispose (object);
-@@ -229,9 +230,9 @@ meta_renderer_view_class_init (MetaRendererViewClass *klass)
+@@ -247,9 +248,9 @@ meta_renderer_view_class_init (MetaRendererViewClass *klass)
                           G_PARAM_CONSTRUCT_ONLY |
                           G_PARAM_STATIC_STRINGS);
  
@@ -2020,10 +2020,10 @@ index ce7072c086..5aee51ff07 100644
      }
  
 diff --git a/src/backends/native/meta-cursor-renderer-native.c b/src/backends/native/meta-cursor-renderer-native.c
-index 1fd127f458..7975c1a41f 100644
+index f28108043b..7fbf45650f 100644
 --- a/src/backends/native/meta-cursor-renderer-native.c
 +++ b/src/backends/native/meta-cursor-renderer-native.c
-@@ -396,7 +396,8 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
+@@ -397,7 +397,8 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
      {
        MetaStageView *view = l->data;
        MetaRendererView *renderer_view = META_RENDERER_VIEW (view);
@@ -2060,7 +2060,7 @@ index 54be49ddc5..e353c8266d 100644
 +
 +int64_t meta_render_target_native_get_deadline_evasion (MetaRenderTarget *render_target);
 diff --git a/src/backends/native/meta-renderer-native.c b/src/backends/native/meta-renderer-native.c
-index 75e97dcb49..52450d091a 100644
+index a3d4d166dc..1d474fd104 100644
 --- a/src/backends/native/meta-renderer-native.c
 +++ b/src/backends/native/meta-renderer-native.c
 @@ -480,10 +480,10 @@ free_unused_gpu_datas (MetaRendererNative *renderer_native)
@@ -2076,7 +2076,7 @@ index 75e97dcb49..52450d091a 100644
        if (!gpu)
          continue;
  
-@@ -857,6 +857,8 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
+@@ -855,6 +855,8 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
    MetaRendererViewNative *view_native;
    EGLSurface egl_surface;
    GError *local_error = NULL;
@@ -2085,7 +2085,7 @@ index 75e97dcb49..52450d091a 100644
  
    crtc_config = meta_crtc_get_config (crtc);
    crtc_mode_info = meta_crtc_mode_get_info (crtc_config->mode);
-@@ -941,7 +943,7 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
+@@ -939,7 +941,7 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
                                "color-device", color_device,
                                "stage", meta_backend_get_stage (backend),
                                "layout", &view_layout,
@@ -2288,7 +2288,7 @@ index aef277e144..381c87c05c 100644
    crtc_kms = META_CRTC_KMS (crtc);
  
 diff --git a/src/wayland/meta-wayland-presentation-time.c b/src/wayland/meta-wayland-presentation-time.c
-index 9a5f6eb487..df8710f468 100644
+index 1c1644d8c3..613caeee6f 100644
 --- a/src/wayland/meta-wayland-presentation-time.c
 +++ b/src/wayland/meta-wayland-presentation-time.c
 @@ -406,11 +406,13 @@ static MetaWaylandOutput *
@@ -2310,7 +2310,7 @@ index 9a5f6eb487..df8710f468 100644
 2.56.1
 
 
-From ddb5a5b838991ba233478aca0534acfba1ea5f74 Mon Sep 17 00:00:00 2001
+From df828fe53084358b2ce5ed048625dca8e79dc57f Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Fri, 28 Nov 2025 21:02:03 -0800
 Subject: [PATCH 07/25] TILETEAR: Add
@@ -2410,7 +2410,7 @@ index e353c8266d..1f14d08448 100644
 2.56.1
 
 
-From 8073f80eab45022b66508f4f19d2252ab4c91350 Mon Sep 17 00:00:00 2001
+From f092a1efec348b22b7f8cc23526d1333009b9059 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Fri, 28 Nov 2025 21:08:38 -0800
 Subject: [PATCH 08/25] TILETEAR: MetaCursorRenderNative: Render cursor on all
@@ -2421,10 +2421,10 @@ Subject: [PATCH 08/25] TILETEAR: MetaCursorRenderNative: Render cursor on all
  1 file changed, 46 insertions(+), 22 deletions(-)
 
 diff --git a/src/backends/native/meta-cursor-renderer-native.c b/src/backends/native/meta-cursor-renderer-native.c
-index 7975c1a41f..83227f1099 100644
+index 7fbf45650f..bf6e79c22c 100644
 --- a/src/backends/native/meta-cursor-renderer-native.c
 +++ b/src/backends/native/meta-cursor-renderer-native.c
-@@ -47,6 +47,7 @@
+@@ -48,6 +48,7 @@
  #include "backends/native/meta-kms-plane.h"
  #include "backends/native/meta-kms-update.h"
  #include "backends/native/meta-kms.h"
@@ -2432,7 +2432,7 @@ index 7975c1a41f..83227f1099 100644
  #include "backends/native/meta-renderer-native.h"
  #include "backends/native/meta-renderer-native-private.h"
  #include "backends/native/meta-seat-native.h"
-@@ -123,10 +124,10 @@ init_hw_cursor_support_for_gpu (MetaCursorRendererNative *native,
+@@ -124,10 +125,10 @@ init_hw_cursor_support_for_gpu (MetaCursorRendererNative *native,
                                  MetaGpuKms               *gpu_kms);
  
  static gboolean
@@ -2447,7 +2447,7 @@ index 7975c1a41f..83227f1099 100644
  
  static void
  meta_cursor_renderer_native_invalidate_gpu_state (MetaCursorRendererNative *native);
-@@ -397,9 +398,9 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
+@@ -398,9 +399,9 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
        MetaStageView *view = l->data;
        MetaRendererView *renderer_view = META_RENDERER_VIEW (view);
        MetaRenderTarget *render_target = meta_renderer_view_get_render_target (renderer_view);
@@ -2460,7 +2460,7 @@ index 7975c1a41f..83227f1099 100644
        ClutterColorState *target_color_state =
          clutter_stage_view_get_output_color_state (CLUTTER_STAGE_VIEW (view));
        CursorStageView *cursor_stage_view = NULL;
-@@ -408,9 +409,9 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
+@@ -409,9 +410,9 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
        cursor_stage_view = get_cursor_stage_view (view);
        g_assert (cursor_stage_view);
  
@@ -2472,7 +2472,7 @@ index 7975c1a41f..83227f1099 100644
          {
            cursor_stage_view->is_hw_cursor_valid = TRUE;
            has_hw_cursor = FALSE;
-@@ -420,10 +421,10 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
+@@ -421,10 +422,10 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
            if (cursor_changed ||
                !cursor_stage_view->is_hw_cursor_valid)
              {
@@ -2487,7 +2487,7 @@ index 7975c1a41f..83227f1099 100644
  
                cursor_stage_view->is_hw_cursor_valid = TRUE;
              }
-@@ -449,15 +450,20 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
+@@ -450,15 +451,20 @@ meta_cursor_renderer_native_update_cursor (MetaCursorRenderer *cursor_renderer,
  
            if (!has_hw_cursor)
              {
@@ -2517,7 +2517,7 @@ index 7975c1a41f..83227f1099 100644
              }
          }
      }
-@@ -1362,6 +1368,24 @@ realize_cursor_sprite_for_crtc (MetaCursorRenderer *renderer,
+@@ -1357,6 +1363,24 @@ realize_cursor_sprite_for_crtc (MetaCursorRenderer *renderer,
      }
  }
  
@@ -2546,7 +2546,7 @@ index 7975c1a41f..83227f1099 100644
 2.56.1
 
 
-From b26500d3ac487654729f0df859ed9171929b63df Mon Sep 17 00:00:00 2001
+From 91a78e909e62e6b63205dbfe64ea4b1627ca663d Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sat, 29 Nov 2025 21:41:58 -0800
 Subject: [PATCH 09/25] TILETEAR: MetaOnscreenNative: hold a MetaRenderTarget
@@ -2555,13 +2555,13 @@ It no longer holds one MetaCrtc and one MetaOutput.
 ---
  src/backends/meta-render-target.c             |  62 +++
  src/backends/meta-render-target.h             |  14 +
- src/backends/native/meta-onscreen-native.c    | 449 +++++++++++-------
+ src/backends/native/meta-onscreen-native.c    | 473 ++++++++++--------
  src/backends/native/meta-onscreen-native.h    |   5 +-
  .../native/meta-render-target-native.c        |  21 +-
  .../native/meta-render-target-native.h        |  22 +-
  src/wayland/meta-wayland-buffer.c             |   4 +-
  src/wayland/meta-wayland-dma-buf.c            |   2 +-
- 8 files changed, 363 insertions(+), 216 deletions(-)
+ 8 files changed, 375 insertions(+), 228 deletions(-)
 
 diff --git a/src/backends/meta-render-target.c b/src/backends/meta-render-target.c
 index 3e3322dd0d..14804e6c3f 100644
@@ -2662,7 +2662,7 @@ index 50b6e3f8e6..a6ee5a4de5 100644
  MetaBackend * meta_render_target_get_backend (MetaRenderTarget *render_target);
  
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index a3b40df550..4680365193 100644
+index f645a0b06e..cc667c3b1b 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
 @@ -47,6 +47,7 @@
@@ -2673,7 +2673,7 @@ index a3b40df550..4680365193 100644
  #include "backends/native/meta-renderer-egl.h"
  #include "backends/native/meta-renderer-native-gles3.h"
  #include "backends/native/meta-renderer-native-private.h"
-@@ -125,8 +126,7 @@ struct _MetaOnscreenNative
+@@ -113,8 +114,7 @@ struct _MetaOnscreenNative
  
    MetaRendererNative *renderer_native;
    MetaGpuKms *render_gpu;
@@ -2683,7 +2683,7 @@ index a3b40df550..4680365193 100644
  
    MetaOnscreenNativeSecondaryGpuState *secondary_gpu_state;
  
-@@ -729,90 +729,116 @@ assign_primary_plane (MetaCrtcKms            *crtc_kms,
+@@ -695,90 +695,116 @@ assign_primary_plane (MetaCrtcKms            *crtc_kms,
    return plane_assignment;
  }
  
@@ -2802,13 +2802,7 @@ index a3b40df550..4680365193 100644
 -        }
 +        case META_RENDERER_NATIVE_MODE_GBM:
 +          scanout = meta_frame_native_get_scanout (frame_native);
- 
--      plane_assignment = assign_primary_plane (crtc_kms,
--                                               buffer,
--                                               kms_update,
--                                               flags,
--                                               &src_rect,
--                                               &dst_rect);
++
 +          if (scanout)
 +            {
 +              cogl_scanout_get_src_rect (scanout, &src_rect);
@@ -2840,19 +2834,25 @@ index a3b40df550..4680365193 100644
 +              };
 +            }
  
--      if (region && !mtk_region_is_empty (region))
--        meta_kms_plane_assignment_set_fb_damage (plane_assignment, region);
--      break;
--    case META_RENDERER_NATIVE_MODE_SURFACELESS:
--      g_assert_not_reached ();
--      break;
+-      plane_assignment = assign_primary_plane (crtc_kms,
+-                                               buffer,
+-                                               kms_update,
+-                                               flags,
+-                                               &src_rect,
+-                                               &dst_rect);
 +          plane_assignment = assign_primary_plane (crtc_kms,
 +                                                   buffer,
 +                                                   kms_update,
 +                                                   flags,
 +                                                   &src_rect,
 +                                                   &dst_rect);
-+
+ 
+-      if (region && !mtk_region_is_empty (region))
+-        meta_kms_plane_assignment_set_fb_damage (plane_assignment, region);
+-      break;
+-    case META_RENDERER_NATIVE_MODE_SURFACELESS:
+-      g_assert_not_reached ();
+-      break;
 +          if (region && !mtk_region_is_empty (region))
 +            meta_kms_plane_assignment_set_fb_damage (plane_assignment, region);
 +          break;
@@ -2868,7 +2868,7 @@ index a3b40df550..4680365193 100644
                                            &page_flip_listener_vtable,
                                            NULL,
                                            clutter_frame_ref (frame),
-@@ -941,7 +967,8 @@ meta_onscreen_native_set_crtc_mode (CoglOnscreen              *onscreen,
+@@ -907,7 +933,8 @@ meta_onscreen_native_set_crtc_mode (CoglOnscreen              *onscreen,
                                      MetaRendererNativeGpuData *renderer_gpu_data)
  {
    MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
@@ -2878,7 +2878,7 @@ index a3b40df550..4680365193 100644
  
    COGL_TRACE_BEGIN_SCOPED (MetaOnscreenNativeSetCrtcModes,
                             "Meta::OnscreenNative::set_crtc_mode()");
-@@ -955,11 +982,17 @@ meta_onscreen_native_set_crtc_mode (CoglOnscreen              *onscreen,
+@@ -921,11 +948,17 @@ meta_onscreen_native_set_crtc_mode (CoglOnscreen              *onscreen,
        break;
      }
  
@@ -2901,7 +2901,7 @@ index a3b40df550..4680365193 100644
  }
  
  static void
-@@ -1896,11 +1929,12 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
+@@ -1698,10 +1731,11 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
    MetaMonitorManager *monitor_manager =
      meta_backend_get_monitor_manager (backend);
    MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
@@ -2910,14 +2910,13 @@ index a3b40df550..4680365193 100644
 +    META_OUTPUT_KMS (meta_render_target_get_primary_output (onscreen_native->render_target));
    MetaKmsConnector *kms_connector =
 -    meta_output_kms_get_kms_connector (output_kms);
-+    meta_output_kms_get_kms_connector (primary_output_kms);
-   MetaPowerSave power_save_mode;
 -  MetaKmsCrtc *kms_crtc;
++    meta_output_kms_get_kms_connector (primary_output_kms);
 +  MetaKmsCrtc *primary_kms_crtc;
    MetaKmsDevice *kms_device;
    MetaKmsUpdate *kms_update;
    g_autoptr (MetaKmsFeedback) kms_feedback = NULL;
-@@ -2049,8 +2083,8 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
+@@ -1850,8 +1884,8 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
        meta_kms_is_shutting_down (kms))
      goto post_failed;
  
@@ -2928,7 +2927,7 @@ index a3b40df550..4680365193 100644
    kms_update = meta_frame_native_ensure_kms_update (frame_native,
                                                      kms_device);
  
-@@ -2061,13 +2095,13 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
+@@ -1862,13 +1896,13 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
                                         (GDestroyNotify) clutter_frame_unref);
  
    ensure_crtc_modes (onscreen, kms_update);
@@ -2949,7 +2948,7 @@ index a3b40df550..4680365193 100644
      {
        kms_update = meta_frame_native_steal_kms_update (frame_native);
        post_nonprimary_plane_update (onscreen_native, frame, kms_update);
-@@ -2087,7 +2121,7 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
+@@ -1888,7 +1922,7 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
          {
            meta_topic (META_DEBUG_KMS,
                        "Postponing primary plane composite update for CRTC %u (%s) to %s",
@@ -2958,7 +2957,7 @@ index a3b40df550..4680365193 100644
                        meta_kms_device_get_path (kms_device),
                        meta_kms_connector_get_name (kms_connector));
  
-@@ -2118,7 +2152,7 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
+@@ -1919,7 +1953,7 @@ maybe_post_next_frame (CoglOnscreen *onscreen)
    meta_topic (META_DEBUG_KMS,
                "Posting primary plane %s update for CRTC %u (%s) to %s",
                is_direct_scanout ? "direct scanout" : "composite",
@@ -2967,7 +2966,7 @@ index a3b40df550..4680365193 100644
                meta_kms_device_get_path (kms_device),
                meta_kms_connector_get_name (kms_connector));
  
-@@ -2145,42 +2179,56 @@ post_failed:
+@@ -1946,42 +1980,56 @@ post_failed:
  }
  
  gboolean
@@ -3046,7 +3045,7 @@ index a3b40df550..4680365193 100644
                meta_kms_device_get_path (kms_device));
  
    kms_feedback =
-@@ -2383,8 +2431,7 @@ static void
+@@ -2184,8 +2232,7 @@ static void
  maybe_update_vrr (MetaOnscreenNative *onscreen_native,
                    ClutterFrame       *frame)
  {
@@ -3056,7 +3055,7 @@ index a3b40df550..4680365193 100644
    MetaKmsDevice *kms_device = meta_kms_crtc_get_device (kms_crtc);
    const MetaKmsCrtcState *crtc_state =
      meta_kms_crtc_get_current_state (kms_crtc);
-@@ -2396,7 +2443,7 @@ maybe_update_vrr (MetaOnscreenNative *onscreen_native,
+@@ -2197,7 +2244,7 @@ maybe_update_vrr (MetaOnscreenNative *onscreen_native,
    MetaKmsUpdate *kms_update;
    gboolean vrr_enabled = FALSE;
  
@@ -3065,7 +3064,7 @@ index a3b40df550..4680365193 100644
      vrr_enabled = onscreen_native->vrr_allowed;
  
    if (vrr_enabled != onscreen_native->vrr_enabled)
-@@ -2423,8 +2470,7 @@ meta_onscreen_native_before_redraw (CoglOnscreen *onscreen,
+@@ -2224,8 +2271,7 @@ meta_onscreen_native_before_redraw (CoglOnscreen *onscreen,
  
    if (meta_get_debug_paint_flags () & META_DEBUG_PAINT_SYNC_CURSOR_PRIMARY)
      {
@@ -3075,7 +3074,7 @@ index a3b40df550..4680365193 100644
  
        meta_kms_device_await_flush (meta_kms_crtc_get_device (kms_crtc), kms_crtc);
      }
-@@ -2437,12 +2483,15 @@ meta_onscreen_native_prepare_frame (CoglOnscreen *onscreen,
+@@ -2238,12 +2284,15 @@ meta_onscreen_native_prepare_frame (CoglOnscreen *onscreen,
                                      ClutterFrame *frame)
  {
    MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
@@ -3095,7 +3094,7 @@ index a3b40df550..4680365193 100644
  
    if (onscreen_native->property.gamma_lut.invalidated)
      {
-@@ -2453,7 +2502,13 @@ meta_onscreen_native_prepare_frame (CoglOnscreen *onscreen,
+@@ -2254,7 +2303,13 @@ meta_onscreen_native_prepare_frame (CoglOnscreen *onscreen,
                                                          kms_device);
  
        gamma = meta_crtc_kms_peek_gamma_lut (crtc_kms);
@@ -3110,7 +3109,7 @@ index a3b40df550..4680365193 100644
        onscreen_native->property.gamma_lut.invalidated = FALSE;
        onscreen_native->property.gamma_lut.target_frame_counter =
          target_frame_counter;
-@@ -2468,7 +2523,13 @@ meta_onscreen_native_prepare_frame (CoglOnscreen *onscreen,
+@@ -2269,7 +2324,13 @@ meta_onscreen_native_prepare_frame (CoglOnscreen *onscreen,
                                                          kms_device);
  
        ctm = meta_crtc_kms_peek_ctm (crtc_kms);
@@ -3125,7 +3124,7 @@ index a3b40df550..4680365193 100644
        onscreen_native->property.ctm.invalidated = FALSE;
        onscreen_native->property.ctm.target_frame_counter =
          target_frame_counter;
-@@ -2484,7 +2545,7 @@ meta_onscreen_native_prepare_frame (CoglOnscreen *onscreen,
+@@ -2285,7 +2346,7 @@ meta_onscreen_native_prepare_frame (CoglOnscreen *onscreen,
        kms_update = meta_frame_native_ensure_kms_update (frame_native,
                                                          kms_device);
  
@@ -3134,7 +3133,7 @@ index a3b40df550..4680365193 100644
        meta_kms_update_set_privacy_screen (kms_update, kms_connector, enabled);
        onscreen_native->property.privacy_screen.invalidated = FALSE;
        onscreen_native->property.privacy_screen.target_frame_counter =
-@@ -2536,14 +2597,13 @@ meta_onscreen_native_finish_frame (CoglOnscreen *onscreen,
+@@ -2337,14 +2398,13 @@ meta_onscreen_native_finish_frame (CoglOnscreen *onscreen,
                                     ClutterFrame *frame)
  {
    MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
@@ -3153,7 +3152,7 @@ index a3b40df550..4680365193 100644
  
    if (!meta_frame_native_has_kms_update (frame_native))
      {
-@@ -2592,7 +2652,10 @@ meta_onscreen_native_finish_frame (CoglOnscreen *onscreen,
+@@ -2393,7 +2453,10 @@ meta_onscreen_native_finish_frame (CoglOnscreen *onscreen,
  
    if (onscreen_native->needs_flush)
      {
@@ -3165,7 +3164,7 @@ index a3b40df550..4680365193 100644
        onscreen_native->needs_flush = FALSE;
      }
  
-@@ -2607,12 +2670,13 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
+@@ -2408,12 +2471,13 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
                                ClutterFrame       *frame,
                                MetaKmsUpdate      *kms_update)
  {
@@ -3183,7 +3182,7 @@ index a3b40df550..4680365193 100644
  
    meta_kms_update_add_result_listener (kms_update,
                                         &finish_frame_result_listener_vtable,
-@@ -2620,19 +2684,27 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
+@@ -2421,19 +2485,27 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
                                         clutter_frame_ref (frame),
                                         (GDestroyNotify) clutter_frame_unref);
  
@@ -3219,7 +3218,7 @@ index a3b40df550..4680365193 100644
    meta_kms_device_post_update (kms_device, kms_update,
                                 META_KMS_UPDATE_FLAG_NONE);
  }
-@@ -2658,7 +2730,7 @@ should_surface_be_sharable (CoglOnscreen *onscreen)
+@@ -2467,7 +2539,7 @@ should_surface_be_sharable (CoglOnscreen *onscreen)
  {
    MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
  
@@ -3228,7 +3227,7 @@ index a3b40df550..4680365193 100644
        onscreen_native->render_gpu)
      return FALSE;
    else
-@@ -2735,7 +2807,8 @@ get_supported_modifiers (CoglOnscreen *onscreen,
+@@ -2544,7 +2616,8 @@ get_supported_modifiers (CoglOnscreen *onscreen,
                           uint32_t      format)
  {
    MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
@@ -3238,7 +3237,7 @@ index a3b40df550..4680365193 100644
    MetaGpu *gpu;
    g_autoptr (GArray) modifiers = NULL;
  
-@@ -2752,7 +2825,8 @@ static GArray *
+@@ -2561,7 +2634,8 @@ static GArray *
  get_supported_kms_formats (CoglOnscreen *onscreen)
  {
    MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
@@ -3248,7 +3247,7 @@ index a3b40df550..4680365193 100644
    MetaKmsPlane *plane = meta_crtc_kms_get_assigned_primary_plane (crtc_kms);
  
    return meta_kms_plane_copy_drm_format_list (plane);
-@@ -2791,7 +2865,8 @@ choose_onscreen_egl_config (CoglOnscreen  *onscreen,
+@@ -2600,7 +2674,8 @@ choose_onscreen_egl_config (CoglOnscreen  *onscreen,
    CoglDisplay *cogl_display = cogl_context_get_display (cogl_context);
    CoglRenderer *cogl_renderer = cogl_display_get_renderer (cogl_display);
    CoglRendererEGL *renderer_egl = COGL_RENDERER_EGL (cogl_renderer);
@@ -3258,40 +3257,47 @@ index a3b40df550..4680365193 100644
    MetaKmsPlane *kms_plane = meta_crtc_kms_get_assigned_primary_plane (crtc_kms);
    EGLint attrs[COGL_MAX_EGL_CONFIG_ATTRIBS];
  
-@@ -2903,8 +2978,8 @@ create_bos_gbm (CoglOnscreen  *onscreen,
+@@ -2712,9 +2787,9 @@ create_bos_gbm (CoglOnscreen  *onscreen,
    CoglRenderer *cogl_renderer = cogl_display_get_renderer (cogl_display);
    MetaRendererNativeGpuData *renderer_gpu_data =
      meta_renderer_egl_get_renderer_gpu_data (META_RENDERER_EGL (cogl_renderer));
 -  MetaCrtcKms *crtc_kms = META_CRTC_KMS (onscreen_native->crtc);
    MetaKmsPlane *kms_plane = NULL;
+   MetaRendererNativeGpuData *crtc_gpu_data = NULL;
 +  MetaCrtc *crtc;
    uint32_t gbm_flags = GBM_BO_USE_RENDERING;
    size_t num_bos = G_N_ELEMENTS (onscreen_native->gbm.bos);
    MetaRenderDevice *render_device;
-@@ -2918,29 +2993,34 @@ create_bos_gbm (CoglOnscreen  *onscreen,
+@@ -2728,40 +2803,45 @@ create_bos_gbm (CoglOnscreen  *onscreen,
    int i;
  
    should_be_sharable = should_surface_be_sharable (onscreen);
--  if (!should_be_sharable)
-+  META_RENDER_TARGET_FOREACH_CRTC (onscreen_native->render_target, crtc)
-     {
+-  if (should_be_sharable)
+-    {
+-      MetaGpu *crtc_gpu = meta_crtc_get_gpu (onscreen_native->crtc);
+-
+-      crtc_gpu_data =
+-        meta_renderer_native_get_gpu_data (renderer_native,
+-                                           META_GPU_KMS (crtc_gpu));
+-    }
+-
+-  if (!should_be_sharable ||
+-      crtc_gpu_data->secondary.copy_mode ==
+-      META_SHARED_FRAMEBUFFER_COPY_MODE_ZERO)
+-    {
 -      kms_plane = meta_crtc_kms_get_assigned_primary_plane (crtc_kms);
 -      gbm_flags |= GBM_BO_USE_SCANOUT;
 -    }
-+      MetaCrtcKms *crtc_kms = META_CRTC_KMS (crtc);
- 
+-
 -  if (!should_be_sharable)
--    {
++  META_RENDER_TARGET_FOREACH_CRTC (onscreen_native->render_target, crtc)
+     {
 -      choose_gbm_format (kms_plane,
 -                         alphaless_10bpc_formats,
 -                         G_N_ELEMENTS (alphaless_10bpc_formats),
 -                         &gbm_format);
 -    }
-+      if (!should_be_sharable)
-+        {
-+          kms_plane = meta_crtc_kms_get_assigned_primary_plane (crtc_kms);
-+          gbm_flags |= GBM_BO_USE_SCANOUT;
-+        }
++      MetaCrtcKms *crtc_kms = META_CRTC_KMS (crtc);
  
 -  if (gbm_format == 0 &&
 -      !choose_gbm_format (kms_plane,
@@ -3302,28 +3308,45 @@ index a3b40df550..4680365193 100644
 -      g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
 -                   "No GBM format found");
 -      return FALSE;
++      if (should_be_sharable)
++	{
++	  MetaGpu *crtc_gpu = meta_crtc_get_gpu (crtc);
++
++	  crtc_gpu_data =
++	    meta_renderer_native_get_gpu_data (renderer_native,
++					       META_GPU_KMS (crtc_gpu));
++	}
++
++      if (!should_be_sharable ||
++	  crtc_gpu_data->secondary.copy_mode ==
++	  META_SHARED_FRAMEBUFFER_COPY_MODE_ZERO)
++	{
++	  kms_plane = meta_crtc_kms_get_assigned_primary_plane (crtc_kms);
++	  gbm_flags |= GBM_BO_USE_SCANOUT;
++	}
++
 +      if (!should_be_sharable)
-+        {
-+          choose_gbm_format (kms_plane,
-+                             alphaless_10bpc_formats,
-+                             G_N_ELEMENTS (alphaless_10bpc_formats),
-+                             &gbm_format);
-+        }
++	{
++	  choose_gbm_format (kms_plane,
++			     alphaless_10bpc_formats,
++			     G_N_ELEMENTS (alphaless_10bpc_formats),
++			     &gbm_format);
++	}
 +
 +      if (gbm_format == 0 &&
-+          !choose_gbm_format (kms_plane,
-+                              default_formats,
-+                              G_N_ELEMENTS (default_formats),
-+                              &gbm_format))
-+        {
-+          g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
-+                       "No GBM format found");
-+          return FALSE;
-+        }
++	  !choose_gbm_format (kms_plane,
++			      default_formats,
++			      G_N_ELEMENTS (default_formats),
++			      &gbm_format))
++	{
++	  g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
++		       "No GBM format found");
++	  return FALSE;
++	}
      }
  
    format_info = meta_format_info_from_drm_format (gbm_format);
-@@ -3264,7 +3344,7 @@ meta_onscreen_native_allocate (CoglFramebuffer  *framebuffer,
+@@ -3085,7 +3165,7 @@ meta_onscreen_native_allocate (CoglFramebuffer  *framebuffer,
    int height;
    CoglFramebufferClass *parent_class;
  
@@ -3332,7 +3355,7 @@ index a3b40df550..4680365193 100644
        onscreen_native->render_gpu)
      {
        if (!init_secondary_gpu_state (onscreen_native->renderer_native,
-@@ -3376,8 +3456,9 @@ create_secondary_gpu_buffer (CoglOnscreen        *onscreen,
+@@ -3197,8 +3277,9 @@ create_secondary_gpu_buffer (CoglOnscreen        *onscreen,
                               GError             **error)
  {
    MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
@@ -3344,7 +3367,7 @@ index a3b40df550..4680365193 100644
    MetaKmsDevice *kms_device = meta_gpu_kms_get_kms_device (gpu_kms);
    const char *kms_modifiers_debug_env;
    MetaKmsDeviceFlag kms_device_flags;
-@@ -3524,7 +3605,7 @@ init_secondary_gpu_state_gpu_copy_mode (CoglOnscreen               *onscreen,
+@@ -3345,7 +3426,7 @@ init_secondary_gpu_state_gpu_copy_mode (CoglOnscreen               *onscreen,
  
    secondary_gpu_state = g_new0 (MetaOnscreenNativeSecondaryGpuState, 1);
  
@@ -3352,8 +3375,8 @@ index a3b40df550..4680365193 100644
 +  gpu_kms = META_GPU_KMS (meta_render_target_get_gpu (onscreen_native->render_target));
    secondary_gpu_state->gpu_kms = gpu_kms;
    secondary_gpu_state->renderer_gpu_data = renderer_gpu_data;
-   secondary_gpu_state->gbm.buffer_index = -2;
-@@ -3631,7 +3712,7 @@ init_secondary_gpu_state_cpu_copy_mode (MetaRendererNative         *renderer_nat
+ 
+@@ -3457,7 +3538,7 @@ init_secondary_gpu_state_cpu_copy_mode (MetaRendererNative         *renderer_nat
    width = cogl_framebuffer_get_width (framebuffer);
    height = cogl_framebuffer_get_height (framebuffer);
  
@@ -3362,7 +3385,7 @@ index a3b40df550..4680365193 100644
    render_device = renderer_gpu_data->render_device;
    meta_topic (META_DEBUG_KMS,
                "Secondary GPU %s using DRM format '%s' (0x%x) for a %dx%d output.",
-@@ -3679,7 +3760,7 @@ init_secondary_gpu_state (MetaRendererNative  *renderer_native,
+@@ -3510,7 +3591,7 @@ init_secondary_gpu_state (MetaRendererNative  *renderer_native,
                            GError             **error)
  {
    MetaOnscreenNative *onscreen_native = META_ONSCREEN_NATIVE (onscreen);
@@ -3371,7 +3394,7 @@ index a3b40df550..4680365193 100644
    MetaRendererNativeGpuData *renderer_gpu_data;
    g_autoptr (GError) local_error = NULL;
  
-@@ -3726,11 +3807,11 @@ void
+@@ -3557,11 +3638,11 @@ void
  meta_onscreen_native_invalidate (MetaOnscreenNative *onscreen_native)
  {
    const MetaOutputInfo *output_info =
@@ -3386,7 +3409,7 @@ index a3b40df550..4680365193 100644
      onscreen_native->property.ctm.invalidated = TRUE;
    if (output_info->supports_privacy_screen)
      onscreen_native->property.privacy_screen.invalidated = TRUE;
-@@ -3793,8 +3874,8 @@ meta_onscreen_native_new (MetaRendererNative *renderer_native,
+@@ -3624,8 +3705,8 @@ meta_onscreen_native_new (MetaRendererNative *renderer_native,
    onscreen_native->renderer_native = renderer_native;
    onscreen_native->render_gpu = render_gpu;
  
@@ -3397,7 +3420,7 @@ index a3b40df550..4680365193 100644
  
    if (meta_crtc_get_gamma_lut_size (crtc) > 0)
      {
-@@ -3830,11 +3911,11 @@ static void
+@@ -3661,11 +3742,11 @@ static void
  clear_invalidation_handlers (MetaOnscreenNative *onscreen_native)
  {
    g_clear_signal_handler (&onscreen_native->property.gamma_lut.signal_handler_id,
@@ -3412,7 +3435,7 @@ index a3b40df550..4680365193 100644
  }
  
  static void
-@@ -3873,8 +3954,7 @@ meta_onscreen_native_dispose (GObject *object)
+@@ -3703,8 +3784,7 @@ meta_onscreen_native_dispose (GObject *object)
    g_clear_pointer (&onscreen_native->secondary_gpu_state,
                     secondary_gpu_state_free);
  
@@ -3422,7 +3445,7 @@ index a3b40df550..4680365193 100644
  }
  
  static void
-@@ -3907,7 +3987,8 @@ meta_onscreen_native_class_init (MetaOnscreenNativeClass *klass)
+@@ -3737,7 +3817,8 @@ meta_onscreen_native_class_init (MetaOnscreenNativeClass *klass)
  MetaCrtc *
  meta_onscreen_native_get_crtc (MetaOnscreenNative *onscreen_native)
  {
@@ -3566,7 +3589,7 @@ index 381c87c05c..e9dc36ff1e 100644
 2.56.1
 
 
-From d326e141d66303ce1aeaf7f18141b34cd4160686 Mon Sep 17 00:00:00 2001
+From ca9e6d53a4c18dd0d4616fd5604d7210f3ac4eb7 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sun, 29 Nov 2026 11:26:09 -0800
 Subject: [PATCH 10/25] TILETEAR: kms/update: Allow unresolved page flip
@@ -3592,10 +3615,10 @@ it will resolve onto a CRTC actually touched by the update.
  4 files changed, 110 insertions(+), 17 deletions(-)
 
 diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
-index 78ac4e06b2..37c94fe666 100644
+index 443f6c7891..cb33e414a3 100644
 --- a/src/backends/native/meta-kms-impl-device.c
 +++ b/src/backends/native/meta-kms-impl-device.c
-@@ -1653,12 +1653,30 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1645,12 +1645,30 @@ do_process (MetaKmsImplDevice *impl_device,
            GMainContext *thread_context =
              meta_thread_impl_get_main_context (thread_impl);
  
@@ -3761,10 +3784,10 @@ index 475660e04f..01a395ff2b 100644
  meta_kms_update_is_empty (MetaKmsUpdate *update)
  {
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index 4680365193..2549d52614 100644
+index cc667c3b1b..b095b6cbb2 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
-@@ -2674,7 +2674,6 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
+@@ -2475,7 +2475,6 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
    MetaKmsCrtc *primary_kms_crtc = get_primary_kms_crtc (onscreen_native->render_target);
    MetaKmsDevice *kms_device = meta_render_target_native_get_kms_device (onscreen_native->render_target);
    g_autoptr (MetaKmsFeedback) kms_feedback = NULL;
@@ -3772,7 +3795,7 @@ index 4680365193..2549d52614 100644
  
    add_cogl_frame_info (primary_crtc, frame);
  
-@@ -2684,17 +2683,18 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
+@@ -2485,17 +2484,18 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
                                         clutter_frame_ref (frame),
                                         (GDestroyNotify) clutter_frame_unref);
  
@@ -3806,7 +3829,7 @@ index 4680365193..2549d52614 100644
 2.56.1
 
 
-From 86ee27c27f28e8f6f44e739dcf584355d9ef7b4b Mon Sep 17 00:00:00 2001
+From 0ef7f3c33bef7def2e90a52bf844fa529b918544 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sun, 30 Nov 2025 11:14:57 -0800
 Subject: [PATCH 11/25] TILETEAR: CrtcFrame.crtc->crtcs
@@ -3840,10 +3863,10 @@ CrtcFrames and creates a new one for the new set.
  13 files changed, 302 insertions(+), 134 deletions(-)
 
 diff --git a/src/backends/native/meta-kms-crtc.c b/src/backends/native/meta-kms-crtc.c
-index 29799a8d63..3075f3bc70 100644
+index bc48af6684..8d5b90b929 100644
 --- a/src/backends/native/meta-kms-crtc.c
 +++ b/src/backends/native/meta-kms-crtc.c
-@@ -1192,3 +1192,20 @@ meta_kms_crtc_get_deadline_evasion (MetaKmsCrtc *crtc)
+@@ -1231,3 +1231,20 @@ meta_kms_crtc_get_deadline_evasion (MetaKmsCrtc *crtc)
           crtc->deadline_evasion_margin.current_us +
           DEADLINE_EVASION_CONSTANT_US;
  }
@@ -3865,20 +3888,20 @@ index 29799a8d63..3075f3bc70 100644
 +  return copy;
 +}
 diff --git a/src/backends/native/meta-kms-crtc.h b/src/backends/native/meta-kms-crtc.h
-index b84599e2d7..65a07485f6 100644
+index ff24a4d4b0..fb68a2d1ac 100644
 --- a/src/backends/native/meta-kms-crtc.h
 +++ b/src/backends/native/meta-kms-crtc.h
-@@ -91,3 +91,5 @@ void meta_kms_crtc_adjust_deadline_evasion (MetaKmsCrtc *crtc,
-                                             int64_t      lateness_us);
- 
- int64_t meta_kms_crtc_get_deadline_evasion (MetaKmsCrtc *crtc);
+@@ -100,3 +100,5 @@ int64_t meta_kms_crtc_get_deadline_evasion (MetaKmsCrtc *crtc);
+ int64_t meta_kms_crtc_get_last_vblank (MetaKmsCrtc   *crtc,
+                                        unsigned int  *out_sequence,
+                                        GError       **error);
 +
 +GPtrArray * meta_kms_crtc_array_copy (GPtrArray *crtcs);
 diff --git a/src/backends/native/meta-kms-cursor-manager.c b/src/backends/native/meta-kms-cursor-manager.c
-index e4cef1d9a2..ccaa8c7c0d 100644
+index e200f3dcce..fb662ecb8b 100644
 --- a/src/backends/native/meta-kms-cursor-manager.c
 +++ b/src/backends/native/meta-kms-cursor-manager.c
-@@ -745,11 +745,12 @@ position_changed_in_impl (MetaThreadImpl  *thread_impl,
+@@ -738,11 +738,12 @@ position_changed_in_impl (MetaThreadImpl  *thread_impl,
            MetaKmsDevice *device = meta_kms_crtc_get_device (crtc);
            MetaKmsImplDevice *impl_device =
              meta_kms_device_get_impl_device (device);
@@ -3892,7 +3915,7 @@ index e4cef1d9a2..ccaa8c7c0d 100644
          }
      }
  
-@@ -796,6 +797,7 @@ update_sprite_in_impl (MetaThreadImpl  *thread_impl,
+@@ -789,6 +790,7 @@ update_sprite_in_impl (MetaThreadImpl  *thread_impl,
      meta_kms_device_get_impl_device (device);
    CrtcStateImpl *crtc_state_impl;
    MetaDrmBuffer *old_buffer;
@@ -3900,7 +3923,7 @@ index e4cef1d9a2..ccaa8c7c0d 100644
  
    crtc_state_impl = find_crtc_state (cursor_manager_impl, crtc);
    g_return_val_if_fail (crtc_state_impl, NULL);
-@@ -807,9 +809,10 @@ update_sprite_in_impl (MetaThreadImpl  *thread_impl,
+@@ -800,9 +802,10 @@ update_sprite_in_impl (MetaThreadImpl  *thread_impl,
    crtc_state_impl->sprite_height = data->sprite_height;
    crtc_state_impl->hotspot = data->hotspot;
    crtc_state_impl->cursor_invalidated = TRUE;
@@ -3925,7 +3948,7 @@ index 564bfb9b1f..eaed511855 100644
  
  #define META_TYPE_KMS_DEVICE (meta_kms_device_get_type ())
 diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
-index 37c94fe666..df01737bed 100644
+index cb33e414a3..8689fa335c 100644
 --- a/src/backends/native/meta-kms-impl-device.c
 +++ b/src/backends/native/meta-kms-impl-device.c
 @@ -42,6 +42,7 @@
@@ -4049,7 +4072,7 @@ index 37c94fe666..df01737bed 100644
  }
  
  static void
-@@ -1608,7 +1613,7 @@ queue_result_feedback (MetaKmsImplDevice *impl_device,
+@@ -1600,7 +1605,7 @@ queue_result_feedback (MetaKmsImplDevice *impl_device,
  
  static MetaKmsFeedback *
  do_process (MetaKmsImplDevice *impl_device,
@@ -4058,7 +4081,7 @@ index 37c94fe666..df01737bed 100644
              MetaKmsUpdate     *update,
              MetaKmsUpdateFlag  flags)
  {
-@@ -1645,8 +1650,8 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1637,8 +1642,8 @@ do_process (MetaKmsImplDevice *impl_device,
  
    if (!(flags & META_KMS_UPDATE_FLAG_TEST_ONLY))
      {
@@ -4069,7 +4092,7 @@ index 37c94fe666..df01737bed 100644
  
        if (crtc_frame)
          {
-@@ -1654,13 +1659,18 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1646,13 +1651,18 @@ do_process (MetaKmsImplDevice *impl_device,
              meta_thread_impl_get_main_context (thread_impl);
  
            meta_kms_update_resolve_page_flip_listeners (update,
@@ -4094,7 +4117,7 @@ index 37c94fe666..df01737bed 100644
          }
        else if (meta_kms_update_get_page_flip_listeners (update))
          {
-@@ -1684,14 +1694,19 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1676,14 +1686,19 @@ do_process (MetaKmsImplDevice *impl_device,
    if (crtc_frame &&
        meta_kms_feedback_get_result (feedback) == META_KMS_FEEDBACK_PASSED)
      {
@@ -4117,7 +4140,7 @@ index 37c94fe666..df01737bed 100644
        if (cursor_assignment)
          {
            crtc_frame->cursor_enabled = cursor_assignment->buffer != NULL;
-@@ -1723,14 +1738,22 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1715,14 +1730,22 @@ do_process (MetaKmsImplDevice *impl_device,
  
  static MetaKmsFeedback *
  filter_and_process (MetaKmsImplDevice *impl_device,
@@ -4143,7 +4166,7 @@ index 37c94fe666..df01737bed 100644
  }
  
  static gpointer
-@@ -1739,8 +1762,8 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1731,8 +1754,8 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
                                GError         **error)
  {
    CrtcFrame *crtc_frame = user_data;
@@ -4154,7 +4177,7 @@ index 37c94fe666..df01737bed 100644
    MetaKmsImplDevice *impl_device = meta_kms_device_get_impl_device (device);
    MetaKmsImpl *impl = meta_kms_impl_device_get_impl (impl_device);
    g_autoptr (MetaKmsFeedback) feedback = NULL;
-@@ -1781,7 +1804,7 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1773,7 +1796,7 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
            meta_topic (META_DEBUG_KMS_DEADLINE,
                        "CRTC %d deferring update targeted %ld µs after "
                        "expected presentation time %ld",
@@ -4163,7 +4186,7 @@ index 37c94fe666..df01737bed 100644
                        target_presentation_time_us -
                        crtc_frame->deadline.expected_presentation_time_us,
                        crtc_frame->deadline.expected_presentation_time_us);
-@@ -1792,10 +1815,13 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1784,10 +1807,13 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
          }
      }
  
@@ -4181,7 +4204,7 @@ index 37c94fe666..df01737bed 100644
  
    if (!update)
      {
-@@ -1812,7 +1838,7 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1804,7 +1830,7 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
      }
  
    feedback = do_process (impl_device,
@@ -4190,7 +4213,7 @@ index 37c94fe666..df01737bed 100644
                           update,
                           META_KMS_UPDATE_FLAG_NONE);
  
-@@ -1823,13 +1849,13 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1815,13 +1841,13 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
  
    if (meta_is_topic_enabled (META_DEBUG_KMS_DEADLINE))
      {
@@ -4206,7 +4229,7 @@ index 37c94fe666..df01737bed 100644
                        dispatch_time_us,
                        lateness_us,
                        duration_us);
-@@ -1838,14 +1864,15 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1830,14 +1856,15 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
          {
            int64_t vblank_delta_us;
  
@@ -4225,7 +4248,7 @@ index 37c94fe666..df01737bed 100644
                        dispatch_time_us,
                        lateness_us,
                        duration_us,
-@@ -1854,7 +1881,12 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1846,7 +1873,12 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
          }
      }
  
@@ -4239,7 +4262,7 @@ index 37c94fe666..df01737bed 100644
  
    if (meta_kms_feedback_did_pass (feedback))
      crtc_frame->deadline.is_deadline_page_flip = TRUE;
-@@ -1866,22 +1898,51 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
+@@ -1858,22 +1890,51 @@ crtc_frame_deadline_dispatch (MetaThreadImpl  *thread_impl,
  static void
  crtc_frame_free (CrtcFrame *crtc_frame)
  {
@@ -4293,7 +4316,7 @@ index 37c94fe666..df01737bed 100644
  }
  
  static gboolean
-@@ -1913,9 +1974,56 @@ is_using_deadline_timer (MetaKmsImplDevice *impl_device,
+@@ -1905,9 +1966,56 @@ is_using_deadline_timer (MetaKmsImplDevice *impl_device,
      }
  }
  
@@ -4351,7 +4374,7 @@ index 37c94fe666..df01737bed 100644
  {
    MetaKmsImplDevicePrivate *priv =
      meta_kms_impl_device_get_instance_private (impl_device);
-@@ -1924,21 +2032,29 @@ ensure_crtc_frame (MetaKmsImplDevice *impl_device,
+@@ -1916,21 +2024,29 @@ ensure_crtc_frame (MetaKmsImplDevice *impl_device,
    CrtcFrame *crtc_frame;
    gboolean want_deadline_timer, have_deadline_timer;
  
@@ -4386,7 +4409,7 @@ index 37c94fe666..df01737bed 100644
    have_deadline_timer = crtc_frame->deadline.timer_fd >= 0;
    if (want_deadline_timer && !have_deadline_timer)
      {
-@@ -1953,7 +2069,7 @@ ensure_crtc_frame (MetaKmsImplDevice *impl_device,
+@@ -1945,7 +2061,7 @@ ensure_crtc_frame (MetaKmsImplDevice *impl_device,
                                               crtc_frame);
  
        name = g_strdup_printf ("[mutter] KMS deadline clock (crtc: %u, %s)",
@@ -4395,7 +4418,7 @@ index 37c94fe666..df01737bed 100644
                                priv->path);
        g_source_set_name (source, name);
        g_source_set_priority (source, G_PRIORITY_HIGH + 1);
-@@ -1995,7 +2111,7 @@ queue_update (MetaKmsImplDevice *impl_device,
+@@ -1987,7 +2103,7 @@ queue_update (MetaKmsImplDevice *impl_device,
  static void
  meta_kms_impl_device_do_process_update (MetaKmsImplDevice *impl_device,
                                          CrtcFrame         *crtc_frame,
@@ -4404,7 +4427,7 @@ index 37c94fe666..df01737bed 100644
                                          MetaKmsUpdate     *update,
                                          MetaKmsUpdateFlag  flags)
  {
-@@ -2015,9 +2131,9 @@ meta_kms_impl_device_do_process_update (MetaKmsImplDevice *impl_device,
+@@ -2007,9 +2123,9 @@ meta_kms_impl_device_do_process_update (MetaKmsImplDevice *impl_device,
        disarm_crtc_frame_deadline_timer (crtc_frame);
      }
  
@@ -4416,7 +4439,7 @@ index 37c94fe666..df01737bed 100644
  
    if (meta_kms_feedback_did_pass (feedback) &&
        crtc_frame->deadline.armed)
-@@ -2037,7 +2153,8 @@ maybe_set_kms_ready_time (CrtcFrame     *crtc_frame,
+@@ -2029,7 +2145,8 @@ maybe_set_kms_ready_time (CrtcFrame     *crtc_frame,
        MetaKmsPlaneAssignment *assignment;
  
        assignment =
@@ -4426,7 +4449,7 @@ index 37c94fe666..df01737bed 100644
        if (!assignment ||
            !(assignment->flags &
              META_KMS_ASSIGN_PLANE_FLAG_DISABLE_IMPLICIT_SYNC))
-@@ -2053,13 +2170,14 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
+@@ -2045,13 +2162,14 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
                                     GError         **error)
  {
    CrtcFrame *crtc_frame = user_data;
@@ -4443,7 +4466,7 @@ index 37c94fe666..df01737bed 100644
  
    meta_assert_in_kms_impl (meta_kms_impl_get_kms (priv->impl));
  
-@@ -2068,11 +2186,11 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
+@@ -2060,11 +2178,11 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
    update = g_steal_pointer (&crtc_frame->submitted_update.kms_update);
    meta_kms_update_realize (update, impl_device);
  
@@ -4457,7 +4480,7 @@ index 37c94fe666..df01737bed 100644
  
    maybe_set_kms_ready_time (crtc_frame, update);
  
-@@ -2081,11 +2199,11 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
+@@ -2073,11 +2191,11 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
      {
        if (crtc_frame->pending_page_flip)
          {
@@ -4471,7 +4494,7 @@ index 37c94fe666..df01737bed 100644
                        priv->path);
          }
  
-@@ -2096,7 +2214,7 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
+@@ -2088,7 +2206,7 @@ meta_kms_impl_device_update_ready (MetaThreadImpl  *impl,
          return GINT_TO_POINTER (TRUE);
      }
  
@@ -4480,7 +4503,7 @@ index 37c94fe666..df01737bed 100644
                                            update,
                                            crtc_frame->submitted_update.flags);
  
-@@ -2110,7 +2228,7 @@ do_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2102,7 +2220,7 @@ do_handle_update (MetaKmsImplDevice *impl_device,
    MetaKmsImplDevicePrivate *priv =
      meta_kms_impl_device_get_instance_private (impl_device);
    MetaKmsImpl *kms_impl = meta_kms_impl_device_get_impl (impl_device);
@@ -4489,7 +4512,7 @@ index 37c94fe666..df01737bed 100644
    MetaKmsUpdate *update = crtc_frame->submitted_update.kms_update;
    MetaThreadImpl *thread_impl = META_THREAD_IMPL (kms_impl);
    int sync_fd = -1;
-@@ -2145,7 +2263,7 @@ do_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2137,7 +2255,7 @@ do_handle_update (MetaKmsImplDevice *impl_device,
                                           crtc_frame);
  
    name = g_strdup_printf ("[mutter] KMS update sync_fd (crtc: %u, %s)",
@@ -4498,7 +4521,7 @@ index 37c94fe666..df01737bed 100644
                            priv->path);
    g_source_set_name (source, name);
    g_source_set_priority (source, G_PRIORITY_HIGH + 1);
-@@ -2210,7 +2328,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2202,7 +2320,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
    MetaKmsImplDevicePrivate *priv =
      meta_kms_impl_device_get_instance_private (impl_device);
    g_autoptr (GError) error = NULL;
@@ -4507,7 +4530,7 @@ index 37c94fe666..df01737bed 100644
    CrtcFrame *crtc_frame;
    MetaKmsFeedback *feedback;
  
-@@ -2230,11 +2348,11 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2222,11 +2340,11 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
        return;
      }
  
@@ -4522,7 +4545,7 @@ index 37c94fe666..df01737bed 100644
        goto err;
      }
  
-@@ -2247,7 +2365,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2239,7 +2357,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
    if (!ensure_device_file (impl_device, &error))
      goto err;
  
@@ -4531,7 +4554,7 @@ index 37c94fe666..df01737bed 100644
  
    if (crtc_frame->submitted_update.kms_update)
      {
-@@ -2259,7 +2377,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
+@@ -2251,7 +2369,7 @@ meta_kms_impl_device_handle_update (MetaKmsImplDevice *impl_device,
    crtc_frame->await_flush = FALSE;
    crtc_frame->submitted_update.kms_update = update;
    crtc_frame->submitted_update.flags = flags;
@@ -4540,7 +4563,7 @@ index 37c94fe666..df01737bed 100644
  
    do_handle_update (impl_device, crtc_frame);
  
-@@ -2279,12 +2397,13 @@ meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
+@@ -2271,12 +2389,13 @@ meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
    MetaKmsImplDevicePrivate *priv =
      meta_kms_impl_device_get_instance_private (impl_device);
    CrtcFrame *crtc_frame;
@@ -4555,7 +4578,7 @@ index 37c94fe666..df01737bed 100644
    crtc_frame->await_flush = TRUE;
  
    if (crtc_frame->deadline.armed)
-@@ -2293,16 +2412,16 @@ meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
+@@ -2285,16 +2404,16 @@ meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
  
  void
  meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
@@ -4575,7 +4598,7 @@ index 37c94fe666..df01737bed 100644
      {
        if (crtc_frame->pending_page_flip)
          return;
-@@ -2313,7 +2432,7 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
+@@ -2305,7 +2424,7 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
        if (crtc_frame->pending_update)
          {
            meta_kms_impl_device_do_process_update (impl_device, crtc_frame,
@@ -4584,7 +4607,7 @@ index 37c94fe666..df01737bed 100644
                                                    crtc_frame->pending_update,
                                                    META_KMS_UPDATE_FLAG_NONE);
          }
-@@ -2329,7 +2448,13 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
+@@ -2321,7 +2440,13 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
      }
  
    if (!crtc_frame->submitted_update.kms_update)
@@ -4599,7 +4622,7 @@ index 37c94fe666..df01737bed 100644
  }
  
  static void
-@@ -2351,29 +2476,32 @@ discard_update (MetaKmsImplDevice  *impl_device,
+@@ -2343,29 +2468,32 @@ discard_update (MetaKmsImplDevice  *impl_device,
    g_clear_pointer (update, meta_kms_update_free);
  }
  
@@ -4646,7 +4669,7 @@ index 37c94fe666..df01737bed 100644
  }
  
  static MetaKmsFeedback *
-@@ -2426,7 +2554,7 @@ meta_kms_impl_device_process_update (MetaKmsImplDevice *impl_device,
+@@ -2418,7 +2546,7 @@ meta_kms_impl_device_process_update (MetaKmsImplDevice *impl_device,
    if (flags & META_KMS_UPDATE_FLAG_TEST_ONLY)
      {
        return filter_and_process (impl_device,
@@ -4783,7 +4806,7 @@ index 01a395ff2b..6530ff2c10 100644
  
  int
 diff --git a/src/backends/native/meta-kms-update.h b/src/backends/native/meta-kms-update.h
-index 2ac666f832..03d347b6c3 100644
+index eb8c9defe8..17c7f706a5 100644
 --- a/src/backends/native/meta-kms-update.h
 +++ b/src/backends/native/meta-kms-update.h
 @@ -25,6 +25,7 @@
@@ -4794,7 +4817,7 @@ index 2ac666f832..03d347b6c3 100644
  #include "meta/boxes.h"
  #include "mtk/mtk.h"
  
-@@ -99,8 +100,11 @@ MetaKmsUpdate * meta_kms_update_new (MetaKmsDevice *device);
+@@ -96,8 +97,11 @@ MetaKmsUpdate * meta_kms_update_new (MetaKmsDevice *device);
  META_EXPORT_TEST
  void meta_kms_update_free (MetaKmsUpdate *update);
  
@@ -4809,10 +4832,10 @@ index 2ac666f832..03d347b6c3 100644
  META_EXPORT_TEST
  MetaKmsDevice * meta_kms_update_get_device (MetaKmsUpdate *update);
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index 2549d52614..07573f5cd7 100644
+index b095b6cbb2..4bb04c8c38 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
-@@ -2652,10 +2652,7 @@ meta_onscreen_native_finish_frame (CoglOnscreen *onscreen,
+@@ -2453,10 +2453,7 @@ meta_onscreen_native_finish_frame (CoglOnscreen *onscreen,
  
    if (onscreen_native->needs_flush)
      {
@@ -4824,7 +4847,7 @@ index 2549d52614..07573f5cd7 100644
        onscreen_native->needs_flush = FALSE;
      }
  
-@@ -2701,10 +2698,7 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
+@@ -2502,10 +2499,7 @@ post_nonprimary_plane_update (MetaOnscreenNative *onscreen_native,
                meta_kms_crtc_get_id (primary_kms_crtc),
                meta_kms_device_get_path (kms_device));
  
@@ -4902,10 +4925,10 @@ index 7979f3418d..25ba077b64 100644
 -  for (kms_crtc_decl = meta_crtc_kms_get_kms_crtc (META_CRTC_KMS (g_ptr_array_index (meta_render_target_get_crtcs (render_target), count__))); toggle__; toggle__ = 0)
 +  for (kms_crtc_decl = g_ptr_array_index (arr, count__); toggle__; toggle__ = 0)
 diff --git a/src/tests/native-kms-device.c b/src/tests/native-kms-device.c
-index e9bff80107..8eea7c0f34 100644
+index 896a2a635b..7095861e32 100644
 --- a/src/tests/native-kms-device.c
 +++ b/src/tests/native-kms-device.c
-@@ -651,8 +651,9 @@ schedule_process_in_impl (MetaThreadImpl  *thread_impl,
+@@ -652,8 +652,9 @@ schedule_process_in_impl (MetaThreadImpl  *thread_impl,
    MetaKmsCrtc *crtc = META_KMS_CRTC (user_data);
    MetaKmsDevice *device = meta_kms_crtc_get_device (crtc);
    MetaKmsImplDevice *impl_device = meta_kms_device_get_impl_device (device);
@@ -4920,7 +4943,7 @@ index e9bff80107..8eea7c0f34 100644
 2.56.1
 
 
-From a67730d266ed5fecdbf5491d4693a390c597019b Mon Sep 17 00:00:00 2001
+From 4061719dd9855c2321c5cb9fab17777c2574fe92 Mon Sep 17 00:00:00 2001
 From: Rubin Simons <me@rubin55.org>
 Date: Sun, 1 Nov 2026 14:46:49 +0100
 Subject: [PATCH 12/25] kms/impl-device: Waited for all tile CRTCs to flip
@@ -4939,11 +4962,11 @@ timer is used and no flip is pending.
 
 [adlr: also reset n_pending_page_flips when resetting pending_page_flip]
 ---
- src/backends/native/meta-kms-impl-device.c | 54 +++++++++++++++++-----
- 1 file changed, 43 insertions(+), 11 deletions(-)
+ src/backends/native/meta-kms-impl-device.c | 51 +++++++++++++++++-----
+ 1 file changed, 41 insertions(+), 10 deletions(-)
 
 diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
-index df01737bed..2d34188a9d 100644
+index 8689fa335c..a1dee1075c 100644
 --- a/src/backends/native/meta-kms-impl-device.c
 +++ b/src/backends/native/meta-kms-impl-device.c
 @@ -71,6 +71,7 @@ typedef struct _CrtcDeadline
@@ -4971,7 +4994,7 @@ index df01737bed..2d34188a9d 100644
  static void
  notify_crtc_frame_ready (CrtcFrame *crtc_frame)
  {
-@@ -1543,7 +1554,8 @@ crtc_page_flip_feedback_flipped (MetaKmsCrtc  *crtc,
+@@ -1545,7 +1556,8 @@ crtc_page_flip_feedback_flipped (MetaKmsCrtc  *crtc,
          }
      }
  
@@ -4981,17 +5004,7 @@ index df01737bed..2d34188a9d 100644
  }
  
  static void
-@@ -1552,7 +1564,8 @@ crtc_page_flip_feedback_ready (MetaKmsCrtc *crtc,
- {
-   CrtcFrame *crtc_frame = user_data;
- 
--  notify_crtc_frame_ready (crtc_frame);
-+  if (crtc_frame_page_flip_done (crtc_frame))
-+    notify_crtc_frame_ready (crtc_frame);
- }
- 
- static void
-@@ -1561,7 +1574,8 @@ crtc_page_flip_feedback_mode_set_fallback (MetaKmsCrtc *crtc,
+@@ -1554,7 +1566,8 @@ crtc_page_flip_feedback_mode_set_fallback (MetaKmsCrtc *crtc,
  {
    CrtcFrame *crtc_frame = user_data;
  
@@ -5001,7 +5014,7 @@ index df01737bed..2d34188a9d 100644
  }
  
  static void
-@@ -1571,7 +1585,8 @@ crtc_page_flip_feedback_discarded (MetaKmsCrtc  *crtc,
+@@ -1564,7 +1577,8 @@ crtc_page_flip_feedback_discarded (MetaKmsCrtc  *crtc,
  {
    CrtcFrame *crtc_frame = user_data;
  
@@ -5011,7 +5024,7 @@ index df01737bed..2d34188a9d 100644
  }
  
  static const MetaKmsPageFlipListenerVtable crtc_page_flip_listener_vtable = {
-@@ -1624,6 +1639,7 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1616,6 +1630,7 @@ do_process (MetaKmsImplDevice *impl_device,
    MetaThreadImpl *thread_impl = META_THREAD_IMPL (impl);
    MetaKmsImplDeviceClass *klass = META_KMS_IMPL_DEVICE_GET_CLASS (impl_device);
    CrtcFrame *crtc_frame = NULL;
@@ -5019,7 +5032,7 @@ index df01737bed..2d34188a9d 100644
    MetaKmsFeedback *feedback;
    MetaKmsResourceChanges changes = META_KMS_RESOURCE_CHANGE_NONE;
  
-@@ -1665,6 +1681,19 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1657,6 +1672,19 @@ do_process (MetaKmsImplDevice *impl_device,
              {
                MetaKmsCrtc *crtc = g_ptr_array_index (crtc_frame->crtcs, i);
  
@@ -5039,7 +5052,7 @@ index df01737bed..2d34188a9d 100644
                meta_kms_update_add_page_flip_listener (update,
                                                        crtc,
                                                        &crtc_page_flip_listener_vtable,
-@@ -1697,6 +1726,7 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1689,6 +1717,7 @@ do_process (MetaKmsImplDevice *impl_device,
        MetaKmsPlaneAssignment *cursor_assignment = NULL;
  
        crtc_frame->pending_page_flip = TRUE;
@@ -5047,7 +5060,7 @@ index df01737bed..2d34188a9d 100644
        meta_kms_feedback_set_ready_time_us (feedback,
                                             crtc_frame->kms_ready_time_us);
  
-@@ -2428,14 +2458,15 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
+@@ -2420,14 +2449,15 @@ meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
  
        if (ensure_deadline_timer_armed (impl_device, crtc_frame))
          return;
@@ -5070,7 +5083,7 @@ index df01737bed..2d34188a9d 100644
      }
  
    if (crtc_frame->pending_update)
-@@ -2485,6 +2516,7 @@ disarm_frame_source (gpointer key_unused, gpointer value, gpointer user_data)
+@@ -2477,6 +2507,7 @@ disarm_frame_source (gpointer key_unused, gpointer value, gpointer user_data)
    crtc_frame->deadline.is_deadline_page_flip = FALSE;
    crtc_frame->await_flush = FALSE;
    crtc_frame->pending_page_flip = FALSE;
@@ -5082,7 +5095,7 @@ index df01737bed..2d34188a9d 100644
 2.56.1
 
 
-From 9e792a4471d7614622e0c061c45ec413d8394098 Mon Sep 17 00:00:00 2001
+From 7ee5a3cdde1dff73df3441524b16f91c2e18ccd0 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sun, 29 Nov 2026 12:56:54 -0800
 Subject: [PATCH 13/25] TILETEAR: kms/impl-device: Resolve page flip listeners
@@ -5100,10 +5113,10 @@ on a CRTC that actually flips.
  1 file changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
-index 2d34188a9d..cd3446bb79 100644
+index a1dee1075c..ae51429311 100644
 --- a/src/backends/native/meta-kms-impl-device.c
 +++ b/src/backends/native/meta-kms-impl-device.c
-@@ -1674,9 +1674,6 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1665,9 +1665,6 @@ do_process (MetaKmsImplDevice *impl_device,
            GMainContext *thread_context =
              meta_thread_impl_get_main_context (thread_impl);
  
@@ -5113,7 +5126,7 @@ index 2d34188a9d..cd3446bb79 100644
            for (unsigned int i = 0; i < crtc_frame->crtcs->len; i++)
              {
                MetaKmsCrtc *crtc = g_ptr_array_index (crtc_frame->crtcs, i);
-@@ -1690,6 +1687,9 @@ do_process (MetaKmsImplDevice *impl_device,
+@@ -1681,6 +1678,9 @@ do_process (MetaKmsImplDevice *impl_device,
              g_ptr_array_add (flip_crtcs,
                               g_ptr_array_index (crtc_frame->crtcs, 0));
  
@@ -5127,7 +5140,7 @@ index 2d34188a9d..cd3446bb79 100644
 2.56.1
 
 
-From 513200a7fe82a0c915fa5fae948f1e9a600a7b85 Mon Sep 17 00:00:00 2001
+From 9d686abfeb6cdb7e20095bdcebd8ae923764d519 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sun, 20 Sep 2026 12:00:03 -0700
 Subject: [PATCH 14/25] TILETEAR:
@@ -5193,10 +5206,10 @@ index eaed511855..ea3e046c72 100644
  gboolean meta_kms_device_handle_flush (MetaKmsDevice *device,
                                         MetaKmsCrtc   *crtc);
 diff --git a/src/backends/native/meta-kms-impl-device.c b/src/backends/native/meta-kms-impl-device.c
-index cd3446bb79..a23dfa67e5 100644
+index ae51429311..c8f4e70df2 100644
 --- a/src/backends/native/meta-kms-impl-device.c
 +++ b/src/backends/native/meta-kms-impl-device.c
-@@ -2422,15 +2422,14 @@ err:
+@@ -2413,15 +2413,14 @@ err:
  
  void
  meta_kms_impl_device_await_flush (MetaKmsImplDevice *impl_device,
@@ -5228,10 +5241,10 @@ index 340ba8ebf4..fea85a6c1c 100644
  META_EXPORT_TEST
  void meta_kms_impl_device_schedule_process (MetaKmsImplDevice *impl_device,
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index 07573f5cd7..2051aa14a7 100644
+index 4bb04c8c38..02abd7d44c 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
-@@ -2470,9 +2470,12 @@ meta_onscreen_native_before_redraw (CoglOnscreen *onscreen,
+@@ -2271,9 +2271,12 @@ meta_onscreen_native_before_redraw (CoglOnscreen *onscreen,
  
    if (meta_get_debug_paint_flags () & META_DEBUG_PAINT_SYNC_CURSOR_PRIMARY)
      {
@@ -5271,10 +5284,10 @@ index 25ba077b64..26a13cadd9 100644
 -       toggle__ = 1, count__++) \
 -  for (kms_crtc_decl = g_ptr_array_index (arr, count__); toggle__; toggle__ = 0)
 diff --git a/src/tests/native-kms-device.c b/src/tests/native-kms-device.c
-index 8eea7c0f34..c1ed45d63f 100644
+index 7095861e32..53ee603639 100644
 --- a/src/tests/native-kms-device.c
 +++ b/src/tests/native-kms-device.c
-@@ -506,6 +506,7 @@ meta_test_kms_device_discard_disabled (void)
+@@ -507,6 +507,7 @@ meta_test_kms_device_discard_disabled (void)
    MetaDeviceFile *device_file;
    MetaKmsUpdate *update;
    MetaKmsCrtc *crtc;
@@ -5282,7 +5295,7 @@ index 8eea7c0f34..c1ed45d63f 100644
    MetaKmsConnector *connector;
    MetaKmsMode *mode;
    MetaKmsPlane *primary_plane;
-@@ -527,6 +528,7 @@ meta_test_kms_device_discard_disabled (void)
+@@ -528,6 +529,7 @@ meta_test_kms_device_discard_disabled (void)
      }
  
    crtc = meta_get_test_kms_crtc (device);
@@ -5290,7 +5303,7 @@ index 8eea7c0f34..c1ed45d63f 100644
    connector = meta_get_test_kms_connector (device);
    mode = meta_kms_connector_get_preferred_mode (connector);
    primary_plane = meta_get_primary_test_plane_for (device, crtc);
-@@ -609,7 +611,7 @@ meta_test_kms_device_discard_disabled (void)
+@@ -610,7 +612,7 @@ meta_test_kms_device_discard_disabled (void)
     */
  
    seat = meta_backend_get_default_seat (backend);
@@ -5303,7 +5316,7 @@ index 8eea7c0f34..c1ed45d63f 100644
 2.56.1
 
 
-From 7fa31a8d93a78b3b971cc375c784b933cee808a9 Mon Sep 17 00:00:00 2001
+From c584005610f089dfacb74406c15526c86bdc8e0f Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:38:42 -0700
 Subject: [PATCH 15/25] TILETEAR: MetaMonitor: add
@@ -5353,10 +5366,10 @@ index 0d183f8532..fb04f491b3 100644
  gboolean meta_monitor_mode_foreach_output (MetaMonitor          *monitor,
                                             MetaMonitorMode      *mode,
 diff --git a/src/backends/meta-monitor.c b/src/backends/meta-monitor.c
-index 7eeec52e6c..0889d3e4cc 100644
+index 2ea28ca5ff..c34a90f0da 100644
 --- a/src/backends/meta-monitor.c
 +++ b/src/backends/meta-monitor.c
-@@ -2730,6 +2730,34 @@ meta_monitor_mode_foreach_crtc (MetaMonitor          *monitor,
+@@ -2738,6 +2738,34 @@ meta_monitor_mode_foreach_crtc (MetaMonitor          *monitor,
    return TRUE;
  }
  
@@ -5395,7 +5408,7 @@ index 7eeec52e6c..0889d3e4cc 100644
 2.56.1
 
 
-From 45798cbe54ed17a3ca70e9c581c610b790930503 Mon Sep 17 00:00:00 2001
+From 051588d07837f9ec34a704b044f482e517ddf497 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:38:47 -0700
 Subject: [PATCH 16/25] TILETEAR: MetaRenderTarget: add
@@ -5484,7 +5497,7 @@ index a6ee5a4de5..ccfeca6dd2 100644
 2.56.1
 
 
-From fc74a3a479205dd0cb6b401a0aca9f039587afb0 Mon Sep 17 00:00:00 2001
+From 0bfcc1f3d1d3547f6beb9d525e9453b90934353c Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:40:13 -0700
 Subject: [PATCH 17/25] TILETEAR: Create MetaRendererViews from a
@@ -5713,10 +5726,10 @@ index 4a6e617dc5..11746731f4 100644
    void (* rebuild_views) (MetaRenderer *renderer);
    void (* resume) (MetaRenderer *renderer);
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index 2051aa14a7..9171d2e37d 100644
+index 02abd7d44c..82414372ff 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
-@@ -3848,14 +3848,15 @@ on_privacy_screen_enabled_changed (MetaOutput         *output,
+@@ -3679,14 +3679,15 @@ on_privacy_screen_enabled_changed (MetaOutput         *output,
  MetaOnscreenNative *
  meta_onscreen_native_new (MetaRendererNative *renderer_native,
                            MetaGpuKms         *render_gpu,
@@ -5734,7 +5747,7 @@ index 2051aa14a7..9171d2e37d 100644
    const MetaOutputInfo *output_info = meta_output_get_info (output);
  
    driver_config = (CoglFramebufferDriverConfig) {
-@@ -3871,8 +3872,7 @@ meta_onscreen_native_new (MetaRendererNative *renderer_native,
+@@ -3702,8 +3703,7 @@ meta_onscreen_native_new (MetaRendererNative *renderer_native,
    onscreen_native->renderer_native = renderer_native;
    onscreen_native->render_gpu = render_gpu;
  
@@ -5767,10 +5780,10 @@ index 3104739cb3..00d01d3082 100644
                                                 int                 width,
                                                 int                 height);
 diff --git a/src/backends/native/meta-renderer-native.c b/src/backends/native/meta-renderer-native.c
-index 52450d091a..fb816e3417 100644
+index 1d474fd104..ad0ee367aa 100644
 --- a/src/backends/native/meta-renderer-native.c
 +++ b/src/backends/native/meta-renderer-native.c
-@@ -831,8 +831,7 @@ static MetaRendererView *
+@@ -829,8 +829,7 @@ static MetaRendererView *
  meta_renderer_native_create_view (MetaRenderer        *renderer,
                                    MetaLogicalMonitor  *logical_monitor,
                                    MetaMonitor         *monitor,
@@ -5780,7 +5793,7 @@ index 52450d091a..fb816e3417 100644
                                    GError             **error)
  {
    MetaRendererNative *renderer_native = META_RENDERER_NATIVE (renderer);
-@@ -853,21 +852,20 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
+@@ -851,21 +850,20 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
    float scale;
    int onscreen_width;
    int onscreen_height;
@@ -5809,7 +5822,7 @@ index 52450d091a..fb816e3417 100644
        g_autoptr (MetaOnscreenNative) onscreen_native = NULL;
  
        if (!meta_renderer_native_ensure_gpu_data (renderer_native,
-@@ -886,8 +884,7 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
+@@ -884,8 +882,7 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
  
            onscreen_native = meta_onscreen_native_new (renderer_native,
                                                        primary_gpu_kms,
@@ -5819,7 +5832,7 @@ index 52450d091a..fb816e3417 100644
                                                        cogl_context,
                                                        onscreen_width,
                                                        onscreen_height);
-@@ -925,20 +922,16 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
+@@ -923,20 +920,16 @@ meta_renderer_native_create_view (MetaRenderer        *renderer,
  
    view_transform = calculate_view_transform (monitor_manager,
                                               logical_monitor,
@@ -5847,7 +5860,7 @@ index 52450d091a..fb816e3417 100644
 2.56.1
 
 
-From 3603e6b3ba10c6c027cc9e6c3aa0bf28dd7592da Mon Sep 17 00:00:00 2001
+From 35a50d78705d619ca24d85eac6bc73ff7ed19d42 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:40:20 -0700
 Subject: [PATCH 18/25] TILETEAR: MetaLogicalMonitor: one render target per
@@ -5913,7 +5926,7 @@ index 680c1eed92..285f3c7ab8 100644
 2.56.1
 
 
-From cf2f7f81ca565b57cc970b5138e5155204e5fbfb Mon Sep 17 00:00:00 2001
+From 1a3651b031c842988c02ab52887b6119bb7ebcfa Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sat, 3 Oct 2026 09:40:20 -0700
 Subject: [PATCH 19/25] TILETEAR: tests: a tiled monitor's view spans all of
@@ -5949,7 +5962,7 @@ index 20f87bf2a4..256cc4ccd1 100644
 2.56.1
 
 
-From d000e3a0c0d7f2c001b53d2f7afa5374b2becd28 Mon Sep 17 00:00:00 2001
+From 4437c84524ce24392e2a41344c955d6c974040dc Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Mon, 1 Dec 2025 22:15:13 -0800
 Subject: [PATCH 20/25] TILETEAR: MetaRendererNative: properly init modesets
@@ -5963,10 +5976,10 @@ Subject: [PATCH 20/25] TILETEAR: MetaRendererNative: properly init modesets
  5 files changed, 48 insertions(+), 35 deletions(-)
 
 diff --git a/src/backends/native/meta-onscreen-native.c b/src/backends/native/meta-onscreen-native.c
-index 9171d2e37d..cc865ac4a1 100644
+index 82414372ff..e88904ef2a 100644
 --- a/src/backends/native/meta-onscreen-native.c
 +++ b/src/backends/native/meta-onscreen-native.c
-@@ -3981,11 +3981,10 @@ meta_onscreen_native_class_init (MetaOnscreenNativeClass *klass)
+@@ -3811,11 +3811,10 @@ meta_onscreen_native_class_init (MetaOnscreenNativeClass *klass)
    onscreen_class->get_buffer_age = meta_onscreen_native_get_buffer_age;
  }
  
@@ -5995,7 +6008,7 @@ index 00d01d3082..cd400471ce 100644
  void meta_onscreen_native_invalidate (MetaOnscreenNative *onscreen_native);
  
 diff --git a/src/backends/native/meta-renderer-native.c b/src/backends/native/meta-renderer-native.c
-index fb816e3417..7dd62448e2 100644
+index ad0ee367aa..3ab77f87ea 100644
 --- a/src/backends/native/meta-renderer-native.c
 +++ b/src/backends/native/meta-renderer-native.c
 @@ -493,9 +493,9 @@ free_unused_gpu_datas (MetaRendererNative *renderer_native)
@@ -6129,7 +6142,7 @@ index adf5a4316e..8b5a07db3b 100644
 2.56.1
 
 
-From ddd78ffea940f9b78ac82ee2eb3753922a3b6ba8 Mon Sep 17 00:00:00 2001
+From e8f0584cf11498fb68f63723d0505b41eb2a4751 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sun, 20 Sep 2026 12:42:37 -0700
 Subject: [PATCH 21/25] TILETEAR: MetaKmsCrtcLayout: Keep track of all
@@ -6156,7 +6169,7 @@ index defcb783d4..1ea585b0d0 100644
    graphene_rect_t layout;
    float scale;
 diff --git a/src/backends/native/meta-renderer-native.c b/src/backends/native/meta-renderer-native.c
-index 7dd62448e2..a06ec102e2 100644
+index 3ab77f87ea..4b09123053 100644
 --- a/src/backends/native/meta-renderer-native.c
 +++ b/src/backends/native/meta-renderer-native.c
 @@ -639,6 +639,14 @@ meta_renderer_native_queue_mode_set_update (MetaRendererNative *renderer_native,
@@ -6201,10 +6214,10 @@ index 7dd62448e2..a06ec102e2 100644
                .layout = GRAPHENE_RECT_INIT (view_layout.x + output_layout_gr.origin.x,
                                              view_layout.y + output_layout_gr.origin.y,
 diff --git a/src/tests/native-kms-device.c b/src/tests/native-kms-device.c
-index c1ed45d63f..1d52341335 100644
+index 53ee603639..3955fbf4d9 100644
 --- a/src/tests/native-kms-device.c
 +++ b/src/tests/native-kms-device.c
-@@ -558,6 +558,7 @@ meta_test_kms_device_discard_disabled (void)
+@@ -559,6 +559,7 @@ meta_test_kms_device_discard_disabled (void)
    layout_array = g_array_new (FALSE, TRUE, sizeof (MetaKmsCrtcLayout));
    layout = (MetaKmsCrtcLayout) {
      .crtc = crtc,
@@ -6212,7 +6225,7 @@ index c1ed45d63f..1d52341335 100644
      .layout = {
        .size = {
          .width = meta_kms_mode_get_width (mode),
-@@ -700,6 +701,7 @@ meta_test_kms_device_empty_update (void)
+@@ -701,6 +702,7 @@ meta_test_kms_device_empty_update (void)
    MetaKmsDevice *device;
    MetaKmsUpdate *update;
    MetaKmsCrtc *crtc;
@@ -6220,7 +6233,7 @@ index c1ed45d63f..1d52341335 100644
    MetaKmsConnector *connector;
    MetaKmsMode *mode;
    MetaKmsPlane *primary_plane;
-@@ -709,6 +711,7 @@ meta_test_kms_device_empty_update (void)
+@@ -710,6 +712,7 @@ meta_test_kms_device_empty_update (void)
  
    device = meta_get_test_kms_device (test_context);
    crtc = meta_get_test_kms_crtc (device);
@@ -6228,7 +6241,7 @@ index c1ed45d63f..1d52341335 100644
    connector = meta_get_test_kms_connector (device);
    mode = meta_kms_connector_get_preferred_mode (connector);
    primary_plane = meta_get_primary_test_plane_for (device, crtc);
-@@ -721,6 +724,7 @@ meta_test_kms_device_empty_update (void)
+@@ -722,6 +725,7 @@ meta_test_kms_device_empty_update (void)
    layout_array = g_array_new (FALSE, TRUE, sizeof (MetaKmsCrtcLayout));
    layout = (MetaKmsCrtcLayout) {
      .crtc = crtc,
@@ -6240,7 +6253,7 @@ index c1ed45d63f..1d52341335 100644
 2.56.1
 
 
-From eddac1bafba846fae5af1196eeabd89baa5e102a Mon Sep 17 00:00:00 2001
+From 261ee159fe547cb28060551a85bc49812a41b82c Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@chromium.org>
 Date: Sun, 20 Sep 2026 13:51:09 -0700
 Subject: [PATCH 22/25] TILETEAR: MetaKmsCursorManager: track all Crtcs in a
@@ -6251,7 +6264,7 @@ Subject: [PATCH 22/25] TILETEAR: MetaKmsCursorManager: track all Crtcs in a
  1 file changed, 11 insertions(+), 5 deletions(-)
 
 diff --git a/src/backends/native/meta-kms-cursor-manager.c b/src/backends/native/meta-kms-cursor-manager.c
-index ccaa8c7c0d..cf0c3e50f2 100644
+index fb662ecb8b..109980a8b5 100644
 --- a/src/backends/native/meta-kms-cursor-manager.c
 +++ b/src/backends/native/meta-kms-cursor-manager.c
 @@ -44,6 +44,9 @@ typedef struct _CrtcStateImpl
@@ -6289,7 +6302,7 @@ index ccaa8c7c0d..cf0c3e50f2 100644
        g_free (crtc_state_impl);
      }
  }
-@@ -745,12 +752,11 @@ position_changed_in_impl (MetaThreadImpl  *thread_impl,
+@@ -738,12 +745,11 @@ position_changed_in_impl (MetaThreadImpl  *thread_impl,
            MetaKmsDevice *device = meta_kms_crtc_get_device (crtc);
            MetaKmsImplDevice *impl_device =
              meta_kms_device_get_impl_device (device);
@@ -6303,7 +6316,7 @@ index ccaa8c7c0d..cf0c3e50f2 100644
          }
      }
  
-@@ -797,7 +803,6 @@ update_sprite_in_impl (MetaThreadImpl  *thread_impl,
+@@ -790,7 +796,6 @@ update_sprite_in_impl (MetaThreadImpl  *thread_impl,
      meta_kms_device_get_impl_device (device);
    CrtcStateImpl *crtc_state_impl;
    MetaDrmBuffer *old_buffer;
@@ -6311,7 +6324,7 @@ index ccaa8c7c0d..cf0c3e50f2 100644
  
    crtc_state_impl = find_crtc_state (cursor_manager_impl, crtc);
    g_return_val_if_fail (crtc_state_impl, NULL);
-@@ -809,10 +814,9 @@ update_sprite_in_impl (MetaThreadImpl  *thread_impl,
+@@ -802,10 +807,9 @@ update_sprite_in_impl (MetaThreadImpl  *thread_impl,
    crtc_state_impl->sprite_height = data->sprite_height;
    crtc_state_impl->hotspot = data->hotspot;
    crtc_state_impl->cursor_invalidated = TRUE;
@@ -6323,7 +6336,7 @@ index ccaa8c7c0d..cf0c3e50f2 100644
  
    if (old_buffer)
      {
-@@ -902,6 +906,7 @@ update_viewports_in_impl (MetaThreadImpl  *thread_impl,
+@@ -895,6 +899,7 @@ update_viewports_in_impl (MetaThreadImpl  *thread_impl,
            crtc_state_impl =
              crtc_state_impl_new (cursor_manager_impl,
                                   crtc_layout->crtc,
@@ -6331,7 +6344,7 @@ index ccaa8c7c0d..cf0c3e50f2 100644
                                   crtc_layout->cursor_plane,
                                   crtc_layout->layout,
                                   crtc_layout->scale,
-@@ -912,6 +917,7 @@ update_viewports_in_impl (MetaThreadImpl  *thread_impl,
+@@ -905,6 +910,7 @@ update_viewports_in_impl (MetaThreadImpl  *thread_impl,
            crtc_state_impl =
              crtc_state_impl_new (cursor_manager_impl,
                                   crtc_layout->crtc,
@@ -6343,7 +6356,7 @@ index ccaa8c7c0d..cf0c3e50f2 100644
 2.56.1
 
 
-From 47d4cf8528cc97f388bc2dff755d9078abaacbbe Mon Sep 17 00:00:00 2001
+From 1e1bbdaaaf56af6b18f907c9afcd720de7c68f0f Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@gmail.com>
 Date: Sat, 20 Apr 2024 19:23:46 -0700
 Subject: [PATCH 23/25] ClutterEvent: Allow setting scroll delta on event
@@ -6354,7 +6367,7 @@ Subject: [PATCH 23/25] ClutterEvent: Allow setting scroll delta on event
  2 files changed, 26 insertions(+)
 
 diff --git a/clutter/clutter/clutter-event.c b/clutter/clutter/clutter-event.c
-index 37b8ed0018..36cb830a4e 100644
+index ab35351786..5201adcf95 100644
 --- a/clutter/clutter/clutter-event.c
 +++ b/clutter/clutter/clutter-event.c
 @@ -573,6 +573,28 @@ clutter_event_get_related (const ClutterEvent *event)
@@ -6405,7 +6418,7 @@ index d87f3ec36e..21d5f8ac0f 100644
 2.56.1
 
 
-From 08fe32043d460e7b07d86abfdb27c8de99d990a8 Mon Sep 17 00:00:00 2001
+From b451c02cad734f98055895772f3da4cde97c2478 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@rivosinc.com>
 Date: Sun, 26 Feb 2023 19:52:49 -0800
 Subject: [PATCH 24/25] adlr: hacks to slow down Chrome scroll speed and honor
@@ -6416,10 +6429,10 @@ Subject: [PATCH 24/25] adlr: hacks to slow down Chrome scroll speed and honor
  1 file changed, 26 insertions(+)
 
 diff --git a/src/core/events.c b/src/core/events.c
-index b2e89dd495..36e279da33 100644
+index a634699124..324449db3c 100644
 --- a/src/core/events.c
 +++ b/src/core/events.c
-@@ -239,6 +239,32 @@ meta_display_handle_event (MetaDisplay        *display,
+@@ -251,6 +251,32 @@ meta_display_handle_event (MetaDisplay        *display,
      }
  
    window = get_window_for_event (display, event, event_actor);
@@ -6456,7 +6469,7 @@ index b2e89dd495..36e279da33 100644
 2.56.1
 
 
-From cd60e89aaef95899e0122195c94e3c07da6797ff Mon Sep 17 00:00:00 2001
+From 6225b245155acff0e7a9c0400136aab73b86d467 Mon Sep 17 00:00:00 2001
 From: Andrew de los Reyes <adlr@rivosinc.com>
 Date: Sun, 19 Feb 2023 09:14:26 -0800
 Subject: [PATCH 25/25] adlr: hide mouse cursor when typing
